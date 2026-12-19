@@ -13,8 +13,11 @@ use sha2::{Digest, Sha256};
 #[derive(Debug, Clone, Serialize)]
 pub struct ProviderStatus {
     pub id: String,
+    pub group: String,
     pub label: String,
     pub env_var: String,
+    pub free_tier_note: String,
+    pub signup_url: String,
     pub configured: bool,
     pub masked_preview: String,
     pub live_status: String,
@@ -34,14 +37,108 @@ struct StoredVaultFile {
 struct PlainVaultMap {
     secrets: HashMap<String, String>,
     updated_at: HashMap<String, String>,
+    #[serde(default)]
+    last_status: HashMap<String, (String, String)>,
 }
 
-pub const SUPPORTED_PROVIDERS: [(&str, &str, &str); 5] = [
-    ("gemini", "Gemini API (Veo / Nano Banana / Vision)", "GEMINI_API_KEY"),
-    ("tripo3d", "Tripo 3D (AI 3D Model Generation)", "TRIPO_API_KEY"),
-    ("hyperframes", "HeyGen / HyperFrames Cloud Render", "HEYGEN_API_KEY"),
-    ("wa_cloud", "Meta WhatsApp Cloud API Token", "PD_FX_WA_CLOUD_ACCESS_TOKEN"),
-    ("pd_fx_api", "PD-FX Public API Access Token", "PD_FX_API_TOKEN"),
+pub struct ProviderMeta {
+    pub id: &'static str,
+    pub group: &'static str,
+    pub label: &'static str,
+    pub env_var: &'static str,
+    pub free_tier_note: &'static str,
+    pub signup_url: &'static str,
+}
+
+pub const SUPPORTED_PROVIDERS: [ProviderMeta; 11] = [
+    ProviderMeta {
+        id: "gemini",
+        group: "google_unified",
+        label: "Google AI Studio #1 (Gemini + Imagen + Veo + Audio)",
+        env_var: "GEMINI_API_KEY",
+        free_tier_note: "1 Google login unlocks LLM, Imagen images, Veo video & TTS",
+        signup_url: "https://aistudio.google.com/apikey",
+    },
+    ProviderMeta {
+        id: "gemini_backup",
+        group: "google_unified",
+        label: "Google AI Studio #2 (Backup Google Account)",
+        env_var: "GEMINI_API_KEY_BACKUP",
+        free_tier_note: "Failover Google account when Account #1 hits daily limits",
+        signup_url: "https://aistudio.google.com/apikey",
+    },
+    ProviderMeta {
+        id: "groq",
+        group: "free_ai",
+        label: "Groq Free AI (Whisper Audio + Fast Llama)",
+        env_var: "GROQ_API_KEY",
+        free_tier_note: "Free tier daily audio transcription + fast planning",
+        signup_url: "https://console.groq.com/keys",
+    },
+    ProviderMeta {
+        id: "huggingface",
+        group: "free_ai",
+        label: "Hugging Face Inference (FLUX Images + Open 3D)",
+        env_var: "HF_TOKEN",
+        free_tier_note: "Free monthly inference quota for FLUX & open-source models",
+        signup_url: "https://huggingface.co/settings/tokens",
+    },
+    ProviderMeta {
+        id: "pexels",
+        group: "free_media",
+        label: "Pexels Free Stock (HD Video B-Roll & Photos)",
+        env_var: "PEXELS_API_KEY",
+        free_tier_note: "Free 200 req/hr & 20,000 req/mo (no card required)",
+        signup_url: "https://www.pexels.com/api/",
+    },
+    ProviderMeta {
+        id: "sketchfab",
+        group: "free_media",
+        label: "Sketchfab Free 3D Models (.GLB / .GLTF)",
+        env_var: "SKETCHFAB_API_TOKEN",
+        free_tier_note: "Free search & download of CC-licensed 3D models",
+        signup_url: "https://sketchfab.com/settings/password",
+    },
+    ProviderMeta {
+        id: "tripo3d",
+        group: "3d_credits",
+        label: "Tripo 3D (AI Text/Image to 3D)",
+        env_var: "TRIPO_API_KEY",
+        free_tier_note: "Shows exact live credit balance from Tripo API",
+        signup_url: "https://platform.tripo3d.ai/",
+    },
+    ProviderMeta {
+        id: "meshy",
+        group: "3d_credits",
+        label: "Meshy 3D (Free Tier AI 3D Props)",
+        env_var: "MESHY_API_KEY",
+        free_tier_note: "Free monthly credits for 3D GLB/FBX generation",
+        signup_url: "https://www.meshy.ai/api",
+    },
+    ProviderMeta {
+        id: "hyperframes",
+        group: "cloud_deploy",
+        label: "HeyGen / HyperFrames Cloud Render",
+        env_var: "HEYGEN_API_KEY",
+        free_tier_note: "Optional cloud render quota (local laptop render is free)",
+        signup_url: "https://app.heygen.com/settings",
+    },
+    ProviderMeta {
+        id: "wa_cloud",
+        group: "cloud_deploy",
+        label: "Meta WhatsApp Cloud API Token",
+        env_var: "PD_FX_WA_CLOUD_ACCESS_TOKEN",
+        free_tier_note: "Public SaaS webhook mode (Shop QR mode is free & local)",
+        signup_url: "https://developers.facebook.com/",
+    },
+    ProviderMeta {
+        id: "pd_fx_api",
+        group: "cloud_deploy",
+        label: "PD-FX Public API Access Token",
+        env_var: "PD_FX_API_TOKEN",
+        free_tier_note: "Protects public HTTPS uploads when exposed online",
+        signup_url: "",
+    },
 ];
 
 #[derive(Clone)]
@@ -78,7 +175,6 @@ impl EncryptedVault {
             k
         };
 
-        // Derive the mobile-to-laptop transport encryption key from PD_FX_INTERNAL_SECRET
         let mut t_hasher = Sha256::new();
         t_hasher.update(b"pd-fx-mobile-transport-v1:");
         t_hasher.update(internal_secret.as_bytes());
@@ -90,14 +186,13 @@ impl EncryptedVault {
             PlainVaultMap::default()
         };
 
-        // Seed with current process environment vars if not yet stored in vault
-        for (id, _, env_name) in SUPPORTED_PROVIDERS {
-            if !map.secrets.contains_key(id)
-                && let Ok(v) = std::env::var(env_name)
+        for meta in &SUPPORTED_PROVIDERS {
+            if !map.secrets.contains_key(meta.id)
+                && let Ok(v) = std::env::var(meta.env_var)
                 && !v.trim().is_empty()
             {
-                map.secrets.insert(id.to_string(), v.trim().to_string());
-                map.updated_at.insert(id.to_string(), "inherited_env".into());
+                map.secrets.insert(meta.id.to_string(), v.trim().to_string());
+                map.updated_at.insert(meta.id.to_string(), "inherited_env".into());
             }
         }
 
@@ -115,15 +210,14 @@ impl EncryptedVault {
         hex::encode(&h.finalize()[..6])
     }
 
-    /// Decrypt an encrypted token payload sent from mobile/desktop (`ChaCha20-Poly1305`),
-    /// store it in memory and persist encrypted at rest in `vault.enc.json`.
+    /// Decrypt an encrypted token payload sent from mobile/desktop (`ChaCha20-Poly1305`) and store encrypted at rest.
     pub fn rotate_encrypted_token(
         &self,
         provider_id: &str,
         nonce_b64: &str,
         ciphertext_b64: &str,
     ) -> anyhow::Result<ProviderStatus> {
-        if !SUPPORTED_PROVIDERS.iter().any(|(id, _, _)| *id == provider_id) {
+        if !SUPPORTED_PROVIDERS.iter().any(|m| m.id == provider_id) {
             anyhow::bail!("unsupported provider id: {provider_id}");
         }
         let nonce_bytes = B64.decode(nonce_b64.trim())?;
@@ -149,7 +243,8 @@ impl EncryptedVault {
         {
             let mut guard = self.cache.write().map_err(|_| anyhow::anyhow!("vault lock poisoned"))?;
             guard.secrets.insert(provider_id.to_string(), token.to_string());
-            guard.updated_at.insert(provider_id.to_string(), now.clone());
+            guard.updated_at.insert(provider_id.to_string(), now);
+            guard.last_status.remove(provider_id);
             self.persist_locked(&guard)?;
         }
         Ok(self.single_status(provider_id, "updated (encrypted)", None))
@@ -160,60 +255,61 @@ impl EncryptedVault {
         guard.secrets.get(provider_id).cloned()
     }
 
-    /// Return masked status list (never exposes plaintext API keys!).
+    /// Return masked status list including cached last balance/quota (never exposes raw keys).
     pub fn list_masked_statuses(&self) -> Vec<ProviderStatus> {
+        let cached = self
+            .cache
+            .read()
+            .ok()
+            .map(|g| g.last_status.clone())
+            .unwrap_or_default();
+
         SUPPORTED_PROVIDERS
             .iter()
-            .map(|(id, _, _)| self.single_status(id, "ready", None))
+            .map(|meta| {
+                if let Some((st, quota)) = cached.get(meta.id) {
+                    self.single_status(meta.id, st, Some(quota.clone()))
+                } else {
+                    self.single_status(meta.id, "ready", None)
+                }
+            })
             .collect()
     }
 
-    /// Query live API endpoints (when key exists) to report remaining credits/validity.
+    /// Probe live endpoints concurrently to report actual numeric credits, quotas, and rate-limits.
     pub async fn check_live_balances(&self, http: &reqwest::Client) -> Vec<ProviderStatus> {
-        let mut results = Vec::new();
-        for (id, _, _) in SUPPORTED_PROVIDERS {
-            let Some(secret) = self.get_secret(id) else {
-                results.push(self.single_status(id, "missing_key", Some("Not configured".into())));
-                continue;
-            };
-
-            let (status, quota) = match id {
-                "tripo3d" => {
-                    match http
-                        .get("https://api.tripo3d.ai/v2/openapi/user/balance")
-                        .bearer_auth(&secret)
-                        .send()
-                        .await
-                    {
-                        Ok(r) if r.status().is_success() => {
-                            let val: Value = r.json().await.unwrap_or_default();
-                            let bal = val["data"]["balance"].as_f64().unwrap_or(0.0);
-                            let frozen = val["data"]["frozen"].as_f64().unwrap_or(0.0);
-                            let state = if bal <= 0.0 { "low_credits" } else { "active" };
-                            (state.to_string(), Some(format!("{bal:.0} credits (frozen {frozen:.0})")))
-                        }
-                        Ok(r) => ("invalid_or_expired".to_string(), Some(format!("HTTP {}", r.status().as_u16()))),
-                        Err(e) => ("network_error".to_string(), Some(e.to_string())),
-                    }
+        let futures: Vec<_> = SUPPORTED_PROVIDERS
+            .iter()
+            .map(|meta| {
+                let id = meta.id;
+                let secret = self.get_secret(id);
+                let client = http.clone();
+                async move {
+                    let Some(secret) = secret else {
+                        return (id, "missing_key".to_string(), "Not configured".to_string());
+                    };
+                    probe_provider(&client, id, &secret).await
                 }
-                "gemini" => {
-                    let url = format!("https://generativelanguage.googleapis.com/v1beta/models?key={secret}");
-                    match http.get(url).send().await {
-                        Ok(r) if r.status().is_success() => ("active".into(), Some("Key valid · Gemini API reachable".into())),
-                        Ok(r) if r.status().as_u16() == 429 => ("quota_low".into(), Some("Rate limit / Quota exceeded (429)".into())),
-                        Ok(r) => ("invalid_or_expired".into(), Some(format!("HTTP {}", r.status().as_u16()))),
-                        Err(e) => ("network_error".into(), Some(e.to_string())),
-                    }
-                }
-                _ => ("configured".into(), Some("Stored encrypted in vault".into())),
-            };
+            })
+            .collect();
 
-            results.push(self.single_status(id, &status, quota));
+        let probed = futures_util::future::join_all(futures).await;
+        if let Ok(mut guard) = self.cache.write() {
+            for (id, st, quota) in &probed {
+                if st != "missing_key" {
+                    guard.last_status.insert((*id).to_string(), (st.clone(), quota.clone()));
+                }
+            }
+            let _ = self.persist_locked(&guard);
         }
-        results
+
+        probed
+            .into_iter()
+            .map(|(id, st, quota)| self.single_status(id, &st, Some(quota)))
+            .collect()
     }
 
-    /// Helper to encrypt any payload with the transport key (useful in tests & CLI pairing checks).
+    /// Helper to encrypt any payload with the transport key (matches JS RFC 8439 ChaCha20-Poly1305).
     pub fn encrypt_with_transport_key(internal_secret: &str, plaintext: &str) -> (String, String) {
         let mut t_hasher = Sha256::new();
         t_hasher.update(b"pd-fx-mobile-transport-v1:");
@@ -229,11 +325,10 @@ impl EncryptedVault {
     }
 
     fn single_status(&self, provider_id: &str, live_status: &str, balance_or_quota: Option<String>) -> ProviderStatus {
-        let (label, env_var) = SUPPORTED_PROVIDERS
+        let meta = SUPPORTED_PROVIDERS
             .iter()
-            .find(|(id, _, _)| *id == provider_id)
-            .map(|(_, l, e)| (*l, *e))
-            .unwrap_or((provider_id, ""));
+            .find(|m| m.id == provider_id)
+            .unwrap_or(&SUPPORTED_PROVIDERS[0]);
 
         let guard = self.cache.read().ok();
         let raw = guard.as_ref().and_then(|g| g.secrets.get(provider_id)).cloned();
@@ -244,8 +339,11 @@ impl EncryptedVault {
 
         ProviderStatus {
             id: provider_id.into(),
-            label: label.into(),
-            env_var: env_var.into(),
+            group: meta.group.into(),
+            label: meta.label.into(),
+            env_var: meta.env_var.into(),
+            free_tier_note: meta.free_tier_note.into(),
+            signup_url: meta.signup_url.into(),
             configured,
             masked_preview,
             live_status: if configured { live_status.into() } else { "missing_key".into() },
@@ -283,6 +381,162 @@ impl EncryptedVault {
             .decrypt(Nonce::from_slice(&nonce), ct.as_ref())
             .map_err(|_| anyhow::anyhow!("vault file decrypt failed"))?;
         Ok(serde_json::from_slice(&pt)?)
+    }
+}
+
+async fn probe_provider(client: &reqwest::Client, id: &str, secret: &str) -> (&'static str, String, String) {
+    let id_static = SUPPORTED_PROVIDERS
+        .iter()
+        .find(|m| m.id == id)
+        .map(|m| m.id)
+        .unwrap_or("gemini");
+
+    match id {
+        "tripo3d" => match client
+            .get("https://api.tripo3d.ai/v2/openapi/user/balance")
+            .bearer_auth(secret)
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let val: Value = r.json().await.unwrap_or_default();
+                let bal = val["data"]["balance"].as_f64().unwrap_or(0.0);
+                let frozen = val["data"]["frozen"].as_f64().unwrap_or(0.0);
+                let state = if bal <= 0.0 { "low_credits" } else { "active" };
+                (id_static, state.into(), format!("{bal:.0} credits (frozen {frozen:.0})"))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        "gemini" | "gemini_backup" => {
+            let url = format!("https://generativelanguage.googleapis.com/v1beta/models?key={secret}");
+            match client.get(url).send().await {
+                Ok(r) if r.status().is_success() => {
+                    let val: Value = r.json().await.unwrap_or_default();
+                    let models = val["models"].as_array().map(|a| a.len()).unwrap_or(0);
+                    let veo_cnt = val["models"]
+                        .as_array()
+                        .map(|a| a.iter().filter(|m| m["name"].as_str().unwrap_or("").contains("veo")).count())
+                        .unwrap_or(0);
+                    let img_cnt = val["models"]
+                        .as_array()
+                        .map(|a| a.iter().filter(|m| m["name"].as_str().unwrap_or("").contains("imagen")).count())
+                        .unwrap_or(0);
+                    (
+                        id_static,
+                        "active".into(),
+                        format!("{models} models unlocked ({img_cnt} Imagen, {veo_cnt} Veo) · RPM quota active"),
+                    )
+                }
+                Ok(r) if r.status().as_u16() == 429 => (id_static, "quota_low".into(), "429 quota/rate limit hit — switch to Backup Google Key".into()),
+                Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+                Err(e) => (id_static, "network_error".into(), e.to_string()),
+            }
+        }
+        "groq" => match client
+            .get("https://api.groq.com/openai/v1/models")
+            .bearer_auth(secret)
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let rem_req = r
+                    .headers()
+                    .get("x-ratelimit-remaining-requests")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("active");
+                let rem_tok = r
+                    .headers()
+                    .get("x-ratelimit-remaining-tokens")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("ok");
+                (id_static, "active".into(), format!("Remaining reqs/day: {rem_req} · tokens: {rem_tok}"))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        "huggingface" => match client
+            .get("https://huggingface.co/api/whoami-v2")
+            .bearer_auth(secret)
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let val: Value = r.json().await.unwrap_or_default();
+                let user = val["name"].as_str().unwrap_or("user");
+                let is_pro = val["isPro"].as_bool().unwrap_or(false);
+                (id_static, "active".into(), format!("@{user} ({})", if is_pro { "PRO" } else { "Free Tier" }))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        "pexels" => match client
+            .get("https://api.pexels.com/v1/curated?per_page=1")
+            .header("Authorization", secret)
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let rem = r
+                    .headers()
+                    .get("x-ratelimit-remaining")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("?");
+                let lim = r
+                    .headers()
+                    .get("x-ratelimit-limit")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("20000");
+                (id_static, "active".into(), format!("{rem} / {lim} monthly API calls left"))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        "sketchfab" => match client
+            .get("https://api.sketchfab.com/v3/me")
+            .header("Authorization", format!("Token {secret}"))
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let val: Value = r.json().await.unwrap_or_default();
+                let user = val["username"].as_str().unwrap_or("connected");
+                let acct = val["account"].as_str().unwrap_or("free");
+                (id_static, "active".into(), format!("@{user} ({acct})"))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        "hyperframes" => match client
+            .get("https://api.heygen.com/v2/user/remaining_quota")
+            .header("X-Api-Key", secret)
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let val: Value = r.json().await.unwrap_or_default();
+                let quota = val["data"]["remaining_quota"].as_i64().unwrap_or(0);
+                let state = if quota <= 0 { "low_credits" } else { "active" };
+                (id_static, state.into(), format!("{quota} remaining quota units"))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        "meshy" => match client
+            .get("https://api.meshy.ai/openapi/v1/balance")
+            .bearer_auth(secret)
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => {
+                let val: Value = r.json().await.unwrap_or_default();
+                let bal = val["balance"].as_f64().unwrap_or(0.0);
+                (id_static, if bal <= 0.0 { "low_credits".into() } else { "active".into() }, format!("{bal:.0} Meshy credits"))
+            }
+            Ok(r) => (id_static, "invalid_or_expired".into(), format!("HTTP {}", r.status().as_u16())),
+            Err(e) => (id_static, "network_error".into(), e.to_string()),
+        },
+        _ => (id_static, "configured".into(), "Stored encrypted in vault".into()),
     }
 }
 

@@ -364,6 +364,7 @@ async fn encrypted_vault_memory_and_fast_init_work() {
     assert!(save_mem.error.is_none());
 
     let init_res = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -384,6 +385,50 @@ async fn encrypted_vault_memory_and_fast_init_work() {
     assert_eq!(init_res.status(), StatusCode::CREATED);
     let init_json: Value = serde_json::from_slice(&init_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
     let fast_job_id = init_json["job"]["job_id"].as_str().unwrap();
+
+    // 3. Test custom SFX upload + network-info + resume after Google account switch
+    let net_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/network-info").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(net_res.status(), StatusCode::OK);
+
+    let boundary = "----PDFXBOUNDARY";
+    let mut mp_body = Vec::new();
+    mp_body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"kind\"\r\n\r\nsfx\r\n").as_bytes());
+    mp_body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\nwhoosh\r\n").as_bytes());
+    mp_body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"custom_hit.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n").as_bytes());
+    mp_body.extend_from_slice(b"ID3\x03\x00\x00\x00\x00\x00\x00CUSTOM_SFX_DATA");
+    mp_body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+
+    let sfx_up = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/sfx/upload")
+                .header(header::CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
+                .body(Body::from(mp_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sfx_up.status(), StatusCode::OK);
+    assert!(cfg.sfx_dir.join("sfx").join("whoosh").join("custom_hit.mp3").exists());
+
+    let resume_res = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/jobs/{fast_job_id}/command"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(r#"{"action":"resume"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resume_res.status(), StatusCode::OK);
 
     let det = handle_mcp_request(
         &cfg,

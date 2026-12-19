@@ -192,8 +192,25 @@
       <button class="nav-btn" data-tab="audio">Sound &amp; SFX</button>
       <button class="nav-btn" data-tab="vault">Settings &amp; API Vault</button>
     </nav>
-    <span class="live-chip"><span class="dot"></span><span id="sseStatus">SSE READY</span></span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn-ghost" type="button" onclick="toggleConnectBar()">Phone Connect</button>
+      <span class="live-chip"><span class="dot"></span><span id="sseStatus">SSE READY</span></span>
+    </div>
   </header>
+
+  <div id="connectBar" style="display:none;background:#111725;border-bottom:1px solid var(--line);padding:12px 18px;">
+    <div style="max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+      <div style="display:grid;gap:3px;">
+        <strong style="font-size:0.86rem;color:var(--gold);">Use PD-FX on iPhone, Android, Tablet or Remote Laptop</strong>
+        <small id="connectLanText" style="color:var(--muted);">Detecting Wi-Fi URL...</small>
+        <small style="color:var(--muted);">On iPhone Safari: open the Wi-Fi link &rarr; tap <strong>Share &rarr; Add to Home Screen</strong>. Outside your shop? Run <code>cloudflared tunnel --url http://localhost:3080</code>.</small>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-ghost btn-cyan" type="button" id="copyLanBtn">Copy Phone URL</button>
+        <button class="btn-ghost" type="button" onclick="toggleConnectBar()">Hide</button>
+      </div>
+    </div>
+  </div>
 
   <main class="container">
     <!-- TAB 1: PRO DESKTOP/MOBILE STUDIO -->
@@ -225,6 +242,7 @@
             <div class="slot"><strong>3D Models (<code>models/</code>)</strong><small>.GLB / .GLTF 3D elements</small><input type="file" id="f_models" accept=".glb,.gltf" multiple /></div>
             <div class="slot"><strong>Brand Logo (<code>logo/</code>)</strong><small>Auto-saved to Brand Kit</small><input type="file" id="f_logo" accept="image/*" /></div>
             <div class="slot"><strong>References (<code>references/</code>)</strong><small>Style reference clips</small><input type="file" id="f_refs" accept="video/*,image/*" multiple /></div>
+            <div class="slot" style="grid-column:1 / -1;"><strong>Custom Audio / Voice / SFX (<code>audio/</code>)</strong><small>Optional MP3, WAV, M4A, OGG voiceover or sound effect for this job</small><input type="file" id="f_audio" accept="audio/*" multiple /></div>
           </div>
 
           <div class="sub-card">
@@ -303,8 +321,10 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn-ghost" type="button" onclick="sendActiveCommand('open_hyperframes_app')">Open HyperFrames App</button>
               <button class="btn-ghost" type="button" onclick="sendActiveCommand('start_player')">Live Player (:3003)</button>
+              <button class="btn-ghost btn-cyan" type="button" onclick="sendActiveCommand('resume')">Resume (Switched Google Account)</button>
               <a class="btn-ghost btn-cyan" id="finalDownloadBtn" style="display:none;" download>Download Final MP4</a>
             </div>
+            <small style="color:var(--muted);font-size:0.71rem;">Hit Antigravity limits? Switch Google account in Antigravity IDE, then click <strong>Resume</strong> &mdash; clips, previews &amp; local memory stay saved.</small>
           </div>
 
           <div class="sub-card">
@@ -334,6 +354,27 @@
     <!-- TAB 2: SOUND SFX & NCS MUSIC STUDIO BROWSER -->
     <section id="view-audio" class="view">
       <div class="panel">
+        <div class="sub-card">
+          <strong style="font-size:0.86rem;color:var(--gold);">Add Custom Sound SFX or Music to Shared Library</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="sfxUploadKind" style="width:130px;">
+              <option value="sfx">SFX Hit</option>
+              <option value="music">BGM Music</option>
+            </select>
+            <select id="sfxUploadCat" style="width:140px;">
+              <option value="general">general</option>
+              <option value="whoosh">whoosh</option>
+              <option value="impact">impact</option>
+              <option value="riser">riser</option>
+              <option value="ui">ui</option>
+              <option value="glitch">glitch</option>
+              <option value="camera">camera</option>
+              <option value="meme">meme</option>
+            </select>
+            <input type="file" id="sfxUploadFile" accept="audio/*" style="max-width:260px;" />
+            <button class="btn-ghost btn-cyan" type="button" onclick="uploadCustomSfx()">+ Upload to Library</button>
+          </div>
+        </div>
         <div class="panel-head">
           <h2 class="panel-title">Sound SFX &amp; NCS Music Browser</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -523,7 +564,7 @@
         btn.classList.add('active');
         document.getElementById('view-' + btn.dataset.tab).classList.add('active');
         if (btn.dataset.tab === 'audio') loadSfxCatalog();
-        if (btn.dataset.tab === 'vault') loadVaultStatus();
+        if (btn.dataset.tab === 'vault') loadVaultStatus(true);
       });
     });
 
@@ -667,6 +708,9 @@
       if (action === 'open_hyperframes_app') {
         showToast(d.ok ? (d.message || 'Opened in HyperFrames Desktop App!') : (d.stderr || d.message || 'Could not open HyperFrames App'), d.ok ? 'ok' : 'err');
       }
+      if (action === 'resume') {
+        showToast('Resumed job for active Antigravity Google account!', 'ok');
+      }
       loadJobs();
     }
 
@@ -705,7 +749,7 @@
         attachSse(jobId);
 
         const queueFiles = [];
-        const map = [['main','f_main'],['meme','f_meme'],['shop_images','f_shop'],['models','f_models'],['logo','f_logo'],['references','f_refs']];
+        const map = [['main','f_main'],['meme','f_meme'],['shop_images','f_shop'],['models','f_models'],['logo','f_logo'],['references','f_refs'],['audio','f_audio']];
         for (const [slot, id] of map) {
           const inputEl = document.getElementById(id);
           const files = (inputEl && inputEl.files) ? inputEl.files : [];
@@ -779,6 +823,42 @@
       }).join('') || '<small style="color:var(--muted)">No matching audio files.</small>';
     }
 
+    // ---------- Phone / Device Connect Info ----------
+    let cachedLanUrl = location.origin;
+    async function toggleConnectBar() {
+      const bar = document.getElementById('connectBar');
+      const showing = bar.style.display === 'block';
+      bar.style.display = showing ? 'none' : 'block';
+      if (!showing) {
+        try {
+          const r = await fetch('/api/network-info');
+          const d = await r.json();
+          cachedLanUrl = d.lan_url || location.origin;
+          document.getElementById('connectLanText').innerHTML =
+            `Wi-Fi Phone URL: <code style="color:var(--cyan);font-size:0.9rem;">${cachedLanUrl}</code> · WhatsApp QR: <strong>${d.wa_qr_enabled ? 'Enabled' : 'Off'}</strong>`;
+        } catch {}
+      }
+    }
+    document.getElementById('copyLanBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cachedLanUrl); showToast('Copied ' + cachedLanUrl, 'ok'); }
+      catch { showToast('Open ' + cachedLanUrl + ' on your phone', 'ok'); }
+    });
+
+    async function uploadCustomSfx() {
+      const fileEl = document.getElementById('sfxUploadFile');
+      if (!fileEl.files || !fileEl.files.length) return showToast('Choose an .mp3 / .wav / .m4a file first.', 'err');
+      const fd = new FormData();
+      fd.append('kind', document.getElementById('sfxUploadKind').value);
+      fd.append('category', document.getElementById('sfxUploadCat').value);
+      fd.append('file', fileEl.files[0], fileEl.files[0].name);
+      const r = await fetch('/api/sfx/upload', { method: 'POST', body: fd });
+      const d = await r.json();
+      if (!r.ok) return showToast(d.error || 'SFX upload failed', 'err');
+      fileEl.value = '';
+      showToast('Added ' + d.name + ' to SFX library!', 'ok');
+      loadSfxCatalog();
+    }
+
     // ---------- Encrypted API Vault ----------
     function renderVault(data) {
       if (data.key_fingerprint) document.getElementById('vaultFingerprint').value = data.key_fingerprint;
@@ -786,12 +866,14 @@
       document.getElementById('vaultCards').innerHTML = list.map((p) => {
         const cls = p.live_status === 'active' || p.live_status === 'configured' ? 'pill-done'
           : (p.live_status === 'low_credits' || p.live_status === 'quota_low' ? 'pill-warn' : 'pill-err');
+        const badgeText = p.balance_or_quota ? p.balance_or_quota : p.live_status;
         return `<div class="sub-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <strong style="font-size:0.88rem;">${p.label}</strong>
+            <strong style="font-size:0.86rem;">${p.label}</strong>
             <span class="pill ${cls}">${p.live_status}</span>
           </div>
-          <small style="color:var(--muted);">Current: <code>${p.masked_preview}</code> ${p.balance_or_quota ? '· <strong>' + p.balance_or_quota + '</strong>' : ''}</small>
+          <small style="color:var(--muted);">${p.free_tier_note || ''} ${p.signup_url ? `<a href="${p.signup_url}" target="_blank" style="color:var(--cyan);">Get Key &nearr;</a>` : ''}</small>
+          <small style="color:var(--text);">Key: <code>${p.masked_preview}</code> &middot; <strong style="color:var(--gold);">${badgeText}</strong></small>
           <div style="display:flex;gap:6px;">
             <input id="tok_${p.id}" type="password" placeholder="Paste new ${p.env_var}..." />
             <button class="btn-ghost btn-cyan" type="button" onclick="rotateEncryptedKey('${p.id}')">Encrypt &amp; Save</button>
@@ -800,9 +882,10 @@
       }).join('');
     }
 
-    async function loadVaultStatus() {
+    async function loadVaultStatus(autoCheck = false) {
       const r = await fetch('/api/settings/vault');
       if (r.ok) renderVault(await r.json());
+      if (autoCheck) checkLiveVaultBalances();
     }
 
     async function checkLiveVaultBalances() {

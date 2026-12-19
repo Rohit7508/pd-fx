@@ -52,7 +52,9 @@ pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
         .route("/favicon.ico", get(serve_favicon))
         .route("/manifest.webmanifest", get(serve_manifest))
         .route("/health", get(health_handler))
+        .route("/api/network-info", get(network_info_handler))
         .route("/api/sfx", get(sfx_handler))
+        .route("/api/sfx/upload", post(sfx_upload_handler))
         .route("/api/sfx/file/{kind}/{name}", get(sfx_file_handler))
         .route("/api/settings/vault", get(vault_status_handler))
         .route("/api/settings/vault/check", post(vault_check_handler))
@@ -697,8 +699,13 @@ async fn remote_command_handler(
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
     check_api_auth(&state, &headers)?;
     match body.action.as_str() {
-        "revise" => {
-            let cmd = body.text.unwrap_or_default().trim().to_string();
+        "revise" | "resume" => {
+            let cmd = if body.action == "resume" {
+                body.text
+                    .unwrap_or_else(|| "Continue editing this reel cleanly from saved assets & user memory after account switch.".into())
+            } else {
+                body.text.unwrap_or_default().trim().to_string()
+            };
             if cmd.is_empty() {
                 return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "command text is required" }))));
             }
@@ -785,7 +792,19 @@ async fn sfx_file_handler(
     if safe_name != name {
         return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid sfx filename" }))));
     }
-    let candidate = state.coordinator.config.sfx_dir.join(folder).join(&safe_name);
+    let base_dir = state.coordinator.config.sfx_dir.join(folder);
+    let mut candidate = base_dir.join(&safe_name);
+    if !candidate.exists()
+        && let Ok(entries) = std::fs::read_dir(&base_dir)
+    {
+        for entry in entries.flatten() {
+            let p = entry.path().join(&safe_name);
+            if p.is_file() {
+                candidate = p;
+                break;
+            }
+        }
+    }
     let bytes = tokio::fs::read(&candidate)
         .await
         .map_err(|_| (StatusCode::NOT_FOUND, Json(json!({ "error": "sfx file not found" }))))?;
@@ -1053,4 +1072,83 @@ async fn start_job_fast_handler(
     }
     state.coordinator.spawn_process_job(job_id.clone());
     Ok(Json(json!({ "ok": true, "job_id": job_id, "started": true })))
+}
+
+async fn network_info_handler(State(state): State<AppState>) -> Json<serde_json::Value> {
+    let lan_ip = std::net::UdpSocket::bind("0.0.0.0:0")
+        .ok()
+        .and_then(|s| {
+            s.connect("8.8.8.8:80").ok()?;
+            s.local_addr().ok().map(|a| a.ip().to_string())
+        })
+        .unwrap_or_else(|| "127.0.0.1".into());
+    let port = state.coordinator.config.port;
+    Json(json!({
+        "lan_ip": lan_ip,
+        "port": port,
+        "lan_url": format!("http://{lan_ip}:{port}"),
+        "public_url": state.coordinator.config.public_base_url,
+        "wa_qr_enabled": state.coordinator.config.wa_qr_enabled,
+        "wa_cloud_enabled": state.coordinator.config.wa_cloud_enabled
+    }))
+}
+
+async fn sfx_upload_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let mut kind = "sfx".to_string();
+    let mut category = "general".to_string();
+    let mut file_bytes: Option<Vec<u8>> = None;
+    let mut orig_name = String::new();
+
+    while let Ok(Some(field)) = multipart.next_field().await {
+        let name = field.name().unwrap_or("").to_string();
+        if field.file_name().is_some() {
+            orig_name = sanitize_filename(field.file_name().unwrap_or("custom.mp3"), "custom.mp3");
+            let data = field
+                .bytes()
+                .await
+                .map_err(|e| (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() }))))?;
+            file_bytes = Some(data.to_vec());
+        } else if let Ok(txt) = field.text().await {
+            if name == "kind" { kind = if txt.trim() == "music" { "music".into() } else { "sfx".into() }; }
+            if name == "category" { category = sanitize_id(&txt, "general"); }
+        }
+    }
+
+    let Some(bytes) = file_bytes else {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "audio file required" }))));
+    };
+    match validate_media_magic(&bytes, &orig_name) {
+        Ok(crate::security::DetectedMediaKind::Audio) => {}
+        Ok(_) => return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "only audio files (.mp3, .wav, .ogg, .m4a) allowed in SFX library" })))),
+        Err(reason) => return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": reason })))),
+    }
+
+    let target_dir = if kind == "music" {
+        state.coordinator.config.sfx_dir.join("music")
+    } else if category == "general" {
+        state.coordinator.config.sfx_dir.join("sfx")
+    } else {
+        state.coordinator.config.sfx_dir.join("sfx").join(&category)
+    };
+    tokio::fs::create_dir_all(&target_dir)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    let dest = target_dir.join(&orig_name);
+    tokio::fs::write(&dest, &bytes)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    Ok(Json(json!({
+        "ok": true,
+        "name": orig_name,
+        "kind": kind,
+        "category": category,
+        "path": dest
+    })))
 }
