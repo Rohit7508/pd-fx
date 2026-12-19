@@ -1,0 +1,11 @@
+services:
+  pd-fx:
+    build: .
+    ports:
+      - "3080:3080"
+    env_file:
+      - .env
+    volumes:
+      - ./workspaces:/app/workspaces
+      - ./sound-sfx:/app/sound-sfx:ro
+    restart: unless-stopped

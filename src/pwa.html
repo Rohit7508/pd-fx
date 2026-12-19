@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>PD-FX · AI Reel Studio (Rust Engine)</title>
+  <style>
+    :root { --bg:#0a0c10; --card:#131722; --card2:#1b2131; --border:#2b3347; --text:#f4f7ff; --muted:#97a3b6; --accent:#e50914; --gold:#f5b82e; --ok:#22c55e; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif; background:radial-gradient(circle at top right,#1f1016,var(--bg) 52%); color:var(--text); padding:16px 16px 64px; }
+    .wrap { max-width:740px; margin:0 auto; display:grid; gap:16px; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--card); border:1px solid var(--border); border-radius:16px; }
+    h1 { margin:0; font-size:1.15rem; }
+    .badge { font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(229,9,20,.16); color:#ff767e; border:1px solid rgba(229,9,20,.4); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; display:grid; gap:12px; }
+    .card h2 { margin:0; font-size:.98rem; color:var(--gold); }
+    .row { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); }
+    label { display:grid; gap:5px; font-size:.8rem; color:var(--muted); }
+    input, textarea, select { width:100%; background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:.94rem; font-family:inherit; }
+    textarea { min-height:84px; resize:vertical; }
+    .slots { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
+    .slot { border:1px dashed var(--border); border-radius:12px; padding:12px; background:rgba(255,255,255,.02); display:grid; gap:6px; }
+    .slot strong { font-size:.84rem; }
+    .slot small { font-size:.72rem; color:var(--muted); }
+    .slot input[type=file] { padding:6px; font-size:.78rem; }
+    .btn { border:0; border-radius:12px; padding:13px 18px; font-weight:700; font-size:.98rem; cursor:pointer; background:linear-gradient(135deg,var(--accent),#ff414d); color:#fff; }
+    .btn:disabled { opacity:.55; cursor:not-allowed; }
+    .btn2 { background:var(--card2); color:var(--text); border:1px solid var(--border); padding:8px 12px; font-size:.82rem; border-radius:10px; text-decoration:none; display:inline-block; }
+    .bar { height:8px; border-radius:99px; background:var(--card2); overflow:hidden; display:none; }
+    .bar>div { height:100%; width:0%; background:linear-gradient(90deg,var(--gold),var(--accent)); transition:width .2s; }
+    .job { padding:12px; border-radius:12px; background:var(--card2); border:1px solid var(--border); display:grid; gap:8px; }
+    .pill { font-size:.72rem; padding:3px 9px; border-radius:999px; background:#263044; color:#dbe5ff; }
+    .pill-done { background:rgba(34,197,94,.16); color:#6ee7a0; }
+    video { width:100%; max-height:440px; border-radius:10px; background:#000; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>PD-FX AI Reel Studio</h1>
+        <small style="color:var(--muted)">Rust Intake · WhatsApp QR + Cloud · HyperFrames 9:16</small>
+      </div>
+      <span class="badge">ALL DEVICES PWA</span>
+    </header>
+
+    <form id="jobForm" class="card">
+      <h2>1. Workspace &amp; Shop Brand Kit</h2>
+      <div class="row">
+        <label>User ID <input name="userId" id="userId" value="phone_doctor" required /></label>
+        <label>Shop / Brand Name <input name="shopName" id="shopName" placeholder="Phone Doctor" /></label>
+      </div>
+      <div class="row">
+        <label>Call / WhatsApp <input name="phone" id="phone" placeholder="70097-46451" /></label>
+        <label>Handle <input name="handle" id="handle" placeholder="@phone_doctor_phagwara" /></label>
+        <label>Address <input name="address" id="address" placeholder="Sherpur Road, Phagwara" /></label>
+      </div>
+
+      <h2>2. Upload 4K Clips &amp; Assets (Magic-Byte Verified)</h2>
+      <div class="slots">
+        <div class="slot"><strong>Main Clip (<code>main/</code>)</strong><small>Hero talking-head (.MOV/.MP4)</small><input type="file" name="main" accept="video/*" multiple /></div>
+        <div class="slot"><strong>Memes (<code>meme/</code>)</strong><small>Reaction hooks</small><input type="file" name="meme" accept="video/*,image/*" multiple /></div>
+        <div class="slot"><strong>Shop Images (<code>shop_images/</code>)</strong><small>Crowd / product shots</small><input type="file" name="shop_images" accept="image/*,video/*" multiple /></div>
+        <div class="slot"><strong>Brand Logo (<code>logo/</code>)</strong><small>Auto-saved to Brand Kit</small><input type="file" name="logo" accept="image/*" /></div>
+        <div class="slot"><strong>References (<code>references/</code>)</strong><small>Example style reels</small><input type="file" name="references" accept="video/*,image/*" multiple /></div>
+      </div>
+
+      <h2>3. Style &amp; Prompt</h2>
+      <div class="row">
+        <label>Aspect Ratio
+          <select name="aspectRatio">
+            <option value="9:16" selected>9:16 Vertical (Reels / Shorts)</option>
+            <option value="16:9">16:9 Landscape</option>
+            <option value="1:1">1:1 Square</option>
+          </select>
+        </label>
+        <label>Template Pack
+          <select name="stylePack">
+            <option value="cinematic-multi-template" selected>All Templates (/vox + /breakdown + /ps2 + /minecraft + /map-route)</option>
+            <option value="vox-explainer">Vox Paper Collage</option>
+            <option value="3d-breakdown">3D Teardown &amp; Graph</option>
+          </select>
+        </label>
+      </div>
+      <label>Editing Instructions
+        <textarea name="prompt" placeholder="Fast hook with meme intro, 3D phone teardown zoom, crowd shop hype, NCS music, punchy SFX, CTA card..."></textarea>
+      </label>
+
+      <div class="bar" id="bar"><div id="fill"></div></div>
+      <button type="submit" class="btn" id="btn">Upload &amp; Queue on Rust Engine</button>
+    </form>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;">Jobs Queue</h2>
+        <button type="button" class="btn2" id="refreshBtn">Refresh</button>
+      </div>
+      <div id="jobsList" style="display:grid;gap:10px;">Loading...</div>
+    </section>
+  </div>
+
+  <script>
+    const uidEl = document.getElementById('userId');
+    const qUser = new URLSearchParams(location.search).get('userId');
+    if (qUser) uidEl.value = qUser;
+    else if (localStorage.getItem('pdfx_uid')) uidEl.value = localStorage.getItem('pdfx_uid');
+
+    async function loadBrand() {
+      const uid = uidEl.value.trim() || 'guest';
+      localStorage.setItem('pdfx_uid', uid);
+      try {
+        const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/brand-kit');
+        if (!r.ok) return;
+        const k = await r.json();
+        if (k.shop_name) document.getElementById('shopName').value = k.shop_name;
+        if (k.phone) document.getElementById('phone').value = k.phone;
+        if (k.handle) document.getElementById('handle').value = k.handle;
+        if (k.address) document.getElementById('address').value = k.address;
+      } catch {}
+    }
+
+    async function loadJobs() {
+      const uid = uidEl.value.trim();
+      const r = await fetch('/api/jobs' + (uid ? '?userId=' + encodeURIComponent(uid) : ''));
+      const d = await r.json();
+      const el = document.getElementById('jobsList');
+      if (!d.jobs || !d.jobs.length) {
+        el.innerHTML = '<small style="color:var(--muted)">No jobs yet.</small>';
+        return;
+      }
+      el.innerHTML = d.jobs.map((j) => {
+        const done = j.status === 'completed' && j.output_video_path;
+        return `<div class="job">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>${j.job_id}</strong>
+            <span class="pill ${done ? 'pill-done' : ''}">${j.status}</span>
+          </div>
+          <small style="color:var(--muted)">${j.status_message || ''}</small>
+          ${done ? `<video controls playsinline src="/api/jobs/${encodeURIComponent(j.job_id)}/download"></video>
+            <a class="btn2" href="/api/jobs/${encodeURIComponent(j.job_id)}/download" download>Download Final Reel MP4</a>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('jobForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const btn = document.getElementById('btn');
+      const bar = document.getElementById('bar');
+      const fill = document.getElementById('fill');
+      btn.disabled = true;
+      bar.style.display = 'block';
+      fill.style.width = '5%';
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/jobs');
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) fill.style.width = Math.round((ev.loaded / ev.total) * 100) + '%';
+      };
+      xhr.onload = () => {
+        btn.disabled = false;
+        bar.style.display = 'none';
+        e.target.reset();
+        loadBrand();
+        loadJobs();
+      };
+      xhr.onerror = () => {
+        btn.disabled = false;
+        bar.style.display = 'none';
+        alert('Upload error');
+      };
+      xhr.send(fd);
+    });
+
+    uidEl.addEventListener('change', () => { loadBrand(); loadJobs(); });
+    document.getElementById('refreshBtn').addEventListener('click', loadJobs);
+    loadBrand();
+    loadJobs();
+    setInterval(loadJobs, 5000);
+  </script>
+</body>
+</html>

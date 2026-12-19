@@ -1,0 +1,18 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Secrets & local runtime data
+.env
+*.db
+*.db-wal
+*.db-shm
+workspaces/
+auth_info_baileys/
+whatsapp-qr/node_modules/
+whatsapp-qr/auth_info_baileys/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

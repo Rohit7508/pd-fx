@@ -1,0 +1,12 @@
+#![forbid(unsafe_code)]
+
+pub mod config;
+pub mod db;
+pub mod mcp;
+pub mod media;
+pub mod queue;
+pub mod security;
+pub mod sfx;
+pub mod web;
+pub mod whatsapp_cloud;
+pub mod workspaces;

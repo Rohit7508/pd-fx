@@ -1,0 +1,13 @@
+{
+  "name": "pd-fx-whatsapp-qr-bridge",
+  "version": "0.1.0",
+  "description": "Lightweight WhatsApp QR sidecar for PD-FX shop laptop mode (signs all payloads to Rust pd-fx core via HMAC-SHA256)",
+  "type": "module",
+  "scripts": {
+    "start": "node bridge.mjs"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
