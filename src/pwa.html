@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,27 +14,26 @@
   <title>PD-FX Studio — Precision AI Video &amp; 3D Engine</title>
   <style>
     :root {
-      --bg-canvas: #090B10;
-      --bg-surface-1: #11151E;
-      --bg-surface-2: #171D29;
-      --bg-input: #0C1018;
-      --bg-glass: rgba(17, 21, 30, 0.82);
+      --bg-canvas: #080A0F;
+      --bg-surface-1: rgba(15, 19, 28, 0.86);
+      --bg-surface-2: rgba(22, 28, 41, 0.82);
+      --bg-input: #0A0E15;
+      --bg-glass: rgba(11, 14, 21, 0.78);
 
       --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.25);
-      --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.055);
 
-      --text-primary: #F1F5F9;
+      --text-primary: #F8FAFC;
       --text-secondary: #94A3B8;
       --text-muted: #64748B;
 
       --accent-blue: #3B82F6;
       --accent-cyan: #22D3EE;
-      --accent-cyan-soft: rgba(34, 211, 238, 0.12);
       --accent-amber: #F59E0B;
-      --accent-amber-text: #FBBF24;
+      --accent-amber-text: #FCD34D;
       --brand-red: #E50914;
-      --brand-red-hover: #F41824;
+      --brand-red-hover: #F51D28;
       --status-green: #22C55E;
 
       --radius-sm: 10px;
@@ -45,31 +44,34 @@
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.42), var(--highlight-top);
-      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.28), var(--highlight-top);
+      --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.45), var(--highlight-top);
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.3), var(--highlight-top);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-canvas);
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: clip;
+      background: var(--bg-canvas);
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: clamp(0.875rem, 0.92vw, 0.9375rem);
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
     }
 
-    /* Subtle industrial ambient lighting + grain texture */
+    /* Ambient textured background + matte glass blur layer */
     body {
       min-height: 100vh;
       padding-bottom: max(28px, env(safe-area-inset-bottom));
-      background-image:
-        radial-gradient(1100px 520px at 88% -8%, rgba(34, 211, 238, 0.06), transparent 60%),
-        radial-gradient(900px 480px at 8% -6%, rgba(229, 9, 20, 0.075), transparent 58%),
-        linear-gradient(180deg, #090B10 0%, #07090D 100%);
+      background:
+        radial-gradient(980px 520px at 88% -8%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(840px 460px at 10% -4%, rgba(229, 9, 20, 0.09), transparent 58%),
+        radial-gradient(640px 420px at 50% 100%, rgba(59, 130, 246, 0.06), transparent 62%),
+        var(--bg-canvas);
       position: relative;
     }
     body::before {
@@ -78,26 +80,25 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.026;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Scrollbar refinement */
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
 
-    /* Top Command Bar */
+    /* Top Matte Glass Navigation Bar */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
+      width: 100%;
       background: var(--bg-glass);
-      backdrop-filter: blur(18px) saturate(130%);
-      -webkit-backdrop-filter: blur(18px) saturate(130%);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
       border-bottom: 1px solid var(--border);
-      padding: max(10px, env(safe-area-inset-top)) 20px 10px;
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px;
     }
     .topbar-inner {
       max-width: 1560px;
@@ -105,39 +106,43 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
+      min-width: 0;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       min-width: 0;
+      flex: 0 1 auto;
     }
+    .brand-text { min-width: 0; }
     .brand-mark {
       width: 36px;
       height: 36px;
       border-radius: var(--radius-sm);
-      background: linear-gradient(155deg, var(--brand-red), #B90710);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 4px 14px rgba(229, 9, 20, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      background: linear-gradient(155deg, var(--brand-red), #B8060F);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 16px rgba(229, 9, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       letter-spacing: 0.04em;
       color: #fff;
       flex-shrink: 0;
     }
     .brand-title {
       margin: 0;
-      font-size: clamp(1.02rem, 1.3vw, 1.15rem);
+      font-size: clamp(1rem, 1.3vw, 1.12rem);
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.2;
+      white-space: nowrap;
     }
     .brand-sub {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       color: var(--text-secondary);
       display: block;
       white-space: nowrap;
@@ -149,10 +154,11 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      background: var(--bg-input);
+      background: rgba(10, 14, 21, 0.72);
       border: 1px solid var(--border);
       padding: 4px;
       border-radius: var(--radius-md);
+      backdrop-filter: blur(12px);
     }
     .nav-btn {
       display: inline-flex;
@@ -165,39 +171,41 @@
       font-family: var(--font-sans);
       font-size: 0.84rem;
       font-weight: 600;
-      padding: 8px 14px;
+      padding: 8px 13px;
       min-height: 38px;
       border-radius: 9px;
       cursor: pointer;
-      transition: all 180ms var(--ease);
+      transition: all 170ms var(--ease);
       white-space: nowrap;
     }
-    .nav-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.03); }
+    .nav-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
     .nav-btn.active {
-      background: var(--bg-surface-2);
+      background: rgba(28, 36, 52, 0.92);
       color: var(--text-primary);
       border-color: var(--border-strong);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), var(--highlight-top);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), var(--highlight-top);
     }
-    .nav-btn svg { width: 15px; height: 15px; opacity: 0.85; flex-shrink: 0; }
+    .nav-btn svg { width: 15px; height: 15px; opacity: 0.88; flex-shrink: 0; }
+    .nav-btn-mobile-only { display: none; }
 
     .topbar-actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
     .live-chip {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
-      padding: 7px 11px;
+      padding: 7px 10px;
       min-height: 38px;
       border-radius: var(--radius-sm);
-      background: rgba(34, 197, 94, 0.09);
-      border: 1px solid rgba(34, 197, 94, 0.28);
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.3);
       color: #86EFAC;
       white-space: nowrap;
     }
@@ -206,31 +214,35 @@
       height: 7px;
       border-radius: 50%;
       background: var(--status-green);
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
       animation: pulseDot 2.4s infinite ease-in-out;
+      flex-shrink: 0;
     }
-    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.42; } }
 
     .mobile-menu-toggle {
       display: none;
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--bg-surface-2);
+      background: rgba(22, 28, 41, 0.9);
       color: var(--text-primary);
       place-items: center;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* Connect Drawer */
     .connect-drawer {
       display: none;
       position: relative;
-      z-index: 30;
-      background: var(--bg-surface-1);
+      z-index: 35;
+      background: rgba(15, 19, 28, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border-strong);
-      padding: 14px 20px;
+      padding: 14px 16px;
       animation: fadeSlide 180ms var(--ease);
     }
     .connect-drawer-inner {
@@ -240,41 +252,52 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }
 
-    /* Main Shell */
+    /* Main Container */
     .container {
       position: relative;
       z-index: 1;
+      width: 100%;
       max-width: 1560px;
       margin: 0 auto;
-      padding: 18px 20px;
+      padding: 18px 18px 28px;
+      min-width: 0;
     }
-    .view { display: none; animation: fadeSlide 200ms var(--ease); }
+    .view { display: none; animation: fadeSlide 200ms var(--ease); min-width: 0; }
     .view.active { display: block; }
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Workstation 3-Column Desktop -> 2-Col Tablet -> 1-Col Mobile */
+    /* Strict min-width:0 so NOTHING ever overflows on narrow mobile screens */
+    .studio-grid, .studio-grid > *, .panel, .sub-card, .row2, .row2 > *, .slots-grid, .slots-grid > *, .slot, label, input, select, textarea, .vault-grid, .vault-grid > *, .sfx-list, .sfx-list > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    /* 3-Col Desktop -> 2-Col Tablet -> 1-Col Mobile */
     .studio-grid {
       display: grid;
       gap: 16px;
-      grid-template-columns: 390px minmax(0, 1fr) 370px;
+      grid-template-columns: minmax(0, 390px) minmax(0, 1fr) minmax(0, 370px);
       align-items: start;
     }
-    @media (max-width: 1320px) {
-      .studio-grid { grid-template-columns: 355px minmax(0, 1fr) 335px; }
+    @media (max-width: 1300px) {
+      .studio-grid { grid-template-columns: minmax(0, 355px) minmax(0, 1fr) minmax(0, 330px); }
     }
-    @media (max-width: 1120px) {
-      .studio-grid { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 1080px) {
+      .studio-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .col-stage { grid-column: 1 / -1; order: -1; }
     }
-    @media (max-width: 760px) {
-      .topbar { padding: max(10px, env(safe-area-inset-top)) 14px 10px; }
-      .topbar-inner { flex-wrap: wrap; gap: 10px; }
+    @media (max-width: 780px) {
+      .topbar { padding: max(10px, env(safe-area-inset-top)) 12px 10px; }
+      .topbar-inner { flex-wrap: wrap; gap: 8px; }
+      .brand-sub { display: none; }
+      .desktop-connect-btn { display: none; }
+      .nav-btn-mobile-only { display: inline-flex; }
       .mobile-menu-toggle { display: grid; }
       .nav-pills {
         display: none;
@@ -285,15 +308,20 @@
       }
       .nav-pills.mobile-open { display: flex; }
       .nav-btn { width: 100%; min-height: 44px; justify-content: flex-start; }
-      .topbar-actions { margin-left: auto; }
-      .container { padding: 12px 12px 24px; }
-      .studio-grid { grid-template-columns: 1fr; gap: 14px; }
+      .live-chip { padding: 6px 9px; min-height: 42px; font-size: 0.68rem; }
+      .container { padding: 12px 10px 28px; }
+      .studio-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .col-stage { order: 0; }
+      .panel { padding: 13px; }
+      .sub-card { padding: 11px; }
     }
 
-    /* Panels & Layered Cards */
+    /* Matte Glass Panels & Cards */
     .panel {
+      width: 100%;
       background: var(--bg-surface-1);
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-panel);
@@ -305,15 +333,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
+      min-width: 0;
     }
     .panel-title {
       margin: 0;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: clamp(0.95rem, 1.15vw, 1.06rem);
+      font-size: clamp(0.95rem, 1.15vw, 1.05rem);
       font-weight: 600;
       color: var(--accent-amber-text);
       letter-spacing: -0.01em;
@@ -322,13 +351,14 @@
 
     .hero-heading {
       margin: 0;
-      font-size: clamp(1.35rem, 2vw, 1.75rem);
+      font-size: clamp(1.3rem, 2vw, 1.75rem);
       font-weight: 700;
       letter-spacing: -0.025em;
       line-height: 1.2;
     }
 
     .sub-card {
+      width: 100%;
       background: var(--bg-surface-2);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -347,8 +377,8 @@
     }
 
     /* Form Controls */
-    .row2 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-    @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
+    .row2 { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    @media (max-width: 560px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
 
     label {
       display: grid;
@@ -359,14 +389,14 @@
     }
     input, select, textarea {
       width: 100%;
-      min-height: 40px;
+      min-height: 42px;
       background: var(--bg-input);
       color: var(--text-primary);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 9px 12px;
       font-family: var(--font-sans);
-      font-size: 0.875rem;
+      font-size: 0.88rem;
       transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease), background-color 160ms var(--ease);
     }
     input::placeholder, textarea::placeholder { color: var(--text-muted); }
@@ -375,51 +405,27 @@
       outline: none;
       border-color: var(--accent-cyan);
       box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
-      background: #0F1520;
+      background: #0D131E;
     }
     textarea { min-height: 82px; resize: vertical; line-height: 1.45; }
-    @media (max-width: 760px) {
-      input, select, button.btn-primary, button.btn-ghost, a.btn-ghost { min-height: 44px; }
-    }
-    code, .mono { font-family: var(--font-mono); font-size: 0.78rem; }
+    code, .mono { font-family: var(--font-mono); font-size: 0.76rem; }
 
-    /* Media Dropzone Slots */
-    .slots-grid { display: grid; gap: 9px; grid-template-columns: 1fr 1fr; }
-    @media (max-width: 520px) { .slots-grid { grid-template-columns: 1fr; } }
+    /* Media Dropzone Cards */
+    .slots-grid { display: grid; gap: 9px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    @media (max-width: 560px) { .slots-grid { grid-template-columns: minmax(0, 1fr); } }
     .slot {
-      position: relative;
       border: 1px dashed var(--border-strong);
       border-radius: var(--radius-md);
-      background: linear-gradient(180deg, rgba(23, 29, 41, 0.65), rgba(14, 18, 27, 0.75));
+      background: linear-gradient(180deg, rgba(24, 31, 46, 0.72), rgba(13, 17, 25, 0.8));
       padding: 11px;
       display: grid;
       gap: 6px;
-      transition: border-color 180ms var(--ease), background-color 180ms var(--ease), transform 180ms var(--ease);
-      cursor: pointer;
+      transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
     }
-    .slot:hover {
-      border-color: var(--accent-blue);
-      background: rgba(59, 130, 246, 0.06);
-    }
-    .slot.has-files {
-      border-style: solid;
-      border-color: rgba(34, 211, 238, 0.5);
-      background: rgba(34, 211, 238, 0.05);
-    }
-    .slot-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .slot strong {
-      font-size: 0.81rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .slot:hover { border-color: var(--accent-blue); background: rgba(59, 130, 246, 0.07); }
+    .slot.has-files { border-style: solid; border-color: rgba(34, 211, 238, 0.5); background: rgba(34, 211, 238, 0.055); }
+    .slot-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+    .slot strong { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .slot small { font-size: 0.71rem; color: var(--text-secondary); }
     .slot-count {
       font-family: var(--font-mono);
@@ -429,37 +435,31 @@
       border: 1px solid var(--border);
       padding: 2px 6px;
       border-radius: 6px;
+      flex-shrink: 0;
     }
-    .slot.has-files .slot-count {
-      color: var(--accent-cyan);
-      border-color: rgba(34, 211, 238, 0.35);
-    }
+    .slot.has-files .slot-count { color: var(--accent-cyan); border-color: rgba(34, 211, 238, 0.35); }
     .slot input[type=file] {
       width: 100%;
-      min-height: 32px;
+      max-width: 100%;
+      min-height: 36px;
       padding: 4px 0 0;
       border: 0;
       background: transparent;
       font-size: 0.75rem;
       color: var(--text-secondary);
-      cursor: pointer;
+      overflow: hidden;
     }
     .slot input[type=file]::file-selector-button {
-      background: var(--bg-surface-2);
+      background: rgba(30, 38, 54, 0.95);
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 5px 10px;
+      padding: 6px 10px;
       margin-right: 8px;
       font-family: var(--font-sans);
       font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background-color 150ms var(--ease);
-    }
-    .slot input[type=file]::file-selector-button:hover {
-      background: rgba(59, 130, 246, 0.16);
-      border-color: var(--accent-blue);
     }
 
     /* Buttons */
@@ -469,149 +469,112 @@
       justify-content: center;
       gap: 8px;
       width: 100%;
-      min-height: 44px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      min-height: 46px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: var(--radius-sm);
-      padding: 11px 18px;
+      padding: 11px 16px;
       font-family: var(--font-sans);
       font-size: 0.9rem;
       font-weight: 600;
       color: #fff;
       background: linear-gradient(180deg, var(--brand-red-hover) 0%, var(--brand-red) 100%);
-      box-shadow: 0 6px 20px rgba(229, 9, 20, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 24px rgba(229, 9, 20, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
       cursor: pointer;
-      transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), opacity 160ms var(--ease);
+      transition: transform 150ms var(--ease), box-shadow 150ms var(--ease), opacity 150ms var(--ease);
     }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(229, 9, 20, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-    .btn-primary:active { transform: translateY(0); }
-    .btn-primary:disabled { opacity: 0.52; cursor: not-allowed; transform: none; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(229, 9, 20, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.26); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
     .btn-ghost {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      min-height: 36px;
+      min-height: 40px;
       padding: 7px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--bg-surface-2);
+      background: rgba(24, 31, 46, 0.85);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 0.81rem;
+      font-size: 0.8rem;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
       transition: all 160ms var(--ease);
       white-space: nowrap;
     }
-    .btn-ghost:hover { border-color: var(--border-strong); background: #1E2636; }
-    .btn-cyan {
-      border-color: rgba(34, 211, 238, 0.36);
-      background: rgba(59, 130, 246, 0.14);
-      color: #BAE6FD;
-    }
-    .btn-cyan:hover {
-      border-color: var(--accent-cyan);
-      background: rgba(34, 211, 238, 0.2);
-      color: #fff;
+    .btn-ghost:hover { border-color: var(--border-strong); background: rgba(32, 42, 62, 0.95); }
+    .btn-cyan { border-color: rgba(34, 211, 238, 0.38); background: rgba(59, 130, 246, 0.14); color: #BAE6FD; }
+    .btn-cyan:hover { border-color: var(--accent-cyan); background: rgba(34, 211, 238, 0.22); color: #fff; }
+    .btn-danger { border-color: rgba(229, 9, 20, 0.35); background: rgba(229, 9, 20, 0.1); color: #FCA5A5; }
+    @media (max-width: 780px) {
+      .btn-ghost, .btn-primary { min-height: 44px; }
     }
 
     /* Progress Bar */
     .progress-wrap { display: none; gap: 6px; }
-    .progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
-      transition: width 160ms var(--ease);
-    }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--bg-input); border: 1px solid var(--border); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan)); transition: width 160ms var(--ease); }
 
-    /* Stage Monitor (Pro NLE Player Feel) */
+    /* Stage Monitor */
     .stage-box {
+      width: 100%;
       background: #06080C;
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px;
       display: grid;
       place-items: center;
-      min-height: 390px;
-      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+      min-height: 320px;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65);
     }
-    .stage-box video {
-      width: 100%;
-      max-height: 540px;
-      border-radius: var(--radius-sm);
-      background: #000;
-      border: 1px solid var(--border);
-    }
-    .filmstrip {
-      display: flex;
-      gap: 9px;
-      overflow-x: auto;
-      padding: 4px 0 6px;
-      min-height: 60px;
-      align-items: center;
-    }
-    .filmstrip img {
-      height: 144px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      flex-shrink: 0;
-      transition: transform 160ms var(--ease);
-    }
-    .filmstrip img:hover { transform: scale(1.03); border-color: var(--accent-cyan); }
+    .stage-box video { width: 100%; max-height: 520px; border-radius: var(--radius-sm); background: #000; border: 1px solid var(--border); }
+    .filmstrip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px; min-height: 54px; align-items: center; }
+    .filmstrip img { height: 138px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); flex-shrink: 0; }
 
     .console {
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       line-height: 1.55;
-      background: #070A10;
+      background: #06090F;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 11px 12px;
+      padding: 10px 12px;
       color: #9FB0CC;
-      max-height: 156px;
+      max-height: 150px;
       overflow: auto;
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    /* Queue Rows & Badges */
+    /* Queue Rows */
     .job-row {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--bg-input);
       display: grid;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
-      transition: all 160ms var(--ease);
+      transition: all 150ms var(--ease);
     }
-    .job-row:hover { border-color: var(--border-strong); background: #121723; }
-    .job-row.selected {
-      border-color: var(--accent-cyan);
-      background: rgba(34, 211, 238, 0.06);
-      box-shadow: inset 2px 0 0 var(--accent-cyan);
-    }
+    .job-row:hover { border-color: var(--border-strong); }
+    .job-row.selected { border-color: var(--accent-cyan); background: rgba(34, 211, 238, 0.07); }
 
     .pill {
       display: inline-flex;
       align-items: center;
       font-family: var(--font-mono);
-      font-size: 0.69rem;
+      font-size: 0.68rem;
       font-weight: 600;
       padding: 3px 8px;
       border-radius: 6px;
       background: rgba(148, 163, 184, 0.14);
       color: var(--text-primary);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      border: 1px solid rgba(148, 163, 184, 0.2);
       white-space: nowrap;
+      max-width: 100%;
     }
     .pill-done { background: rgba(34, 197, 94, 0.14); color: #86EFAC; border-color: rgba(34, 197, 94, 0.3); }
     .pill-live { background: rgba(34, 211, 238, 0.13); color: #67E8F9; border-color: rgba(34, 211, 238, 0.32); }
@@ -619,61 +582,58 @@
     .pill-err { background: rgba(229, 9, 20, 0.16); color: #FCA5A5; border-color: rgba(229, 9, 20, 0.35); }
 
     .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip {
-      display: inline-flex;
-      align-items: center;
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input); }
+
+    /* Memory Editor Rows */
+    .memory-drawer {
+      display: none;
+      gap: 9px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      animation: fadeSlide 180ms var(--ease);
+    }
+    .memory-drawer.open { display: grid; }
+    .mem-row {
+      display: grid;
+      grid-template-columns: minmax(0, 110px) minmax(0, 1fr) auto;
       gap: 6px;
-      font-size: 0.74rem;
-      padding: 4px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-primary);
+      align-items: center;
+    }
+    @media (max-width: 480px) {
+      .mem-row { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* Audio Browser & Vault Grid */
-    .sfx-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-    .sfx-card {
-      background: var(--bg-surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-card);
-      padding: 12px;
-      display: grid;
-      gap: 9px;
-      transition: border-color 160ms var(--ease);
-    }
-    .sfx-card:hover { border-color: var(--border-strong); }
-
-    .vault-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
-    @media (max-width: 440px) { .vault-grid, .sfx-list { grid-template-columns: 1fr; } }
+    .sfx-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .sfx-card { background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: grid; gap: 9px; }
+    .vault-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    @media (max-width: 420px) { .vault-grid, .sfx-list { grid-template-columns: minmax(0, 1fr); } }
 
     .smart-banner {
       display: grid;
-      gap: 6px;
-      padding: 12px 14px;
+      gap: 5px;
+      padding: 11px 13px;
       border-radius: var(--radius-md);
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.09), rgba(34, 211, 238, 0.05));
-      border: 1px solid rgba(59, 130, 246, 0.25);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(34, 211, 238, 0.05));
+      border: 1px solid rgba(59, 130, 246, 0.28);
     }
 
-    /* Toast */
     .toast {
       position: fixed;
-      right: 18px;
-      bottom: max(18px, env(safe-area-inset-bottom));
+      right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom));
       z-index: 95;
-      max-width: min(400px, calc(100vw - 32px));
-      background: var(--bg-surface-2);
+      max-width: min(390px, calc(100vw - 32px));
+      background: rgba(22, 28, 41, 0.96);
+      backdrop-filter: blur(14px);
       color: var(--text-primary);
       border: 1px solid var(--accent-cyan);
       border-radius: var(--radius-md);
-      padding: 12px 16px;
-      font-size: 0.85rem;
+      padding: 12px 15px;
+      font-size: 0.84rem;
       font-weight: 600;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), var(--highlight-top);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
       display: none;
-      animation: fadeSlide 180ms var(--ease);
     }
     .toast.err { border-color: var(--brand-red); color: #FECACA; }
     .toast.ok { border-color: var(--status-green); color: #BBF7D0; }
@@ -686,7 +646,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-mark">PD</div>
-        <div style="min-width:0;">
+        <div class="brand-text">
           <h1 class="brand-title">PD-FX Studio</h1>
           <span class="brand-sub">Rust 9:16 Engine &middot; HyperFrames 3D &middot; E2EE Vault</span>
         </div>
@@ -705,15 +665,19 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           Settings &amp; API Vault
         </button>
+        <button class="nav-btn nav-btn-mobile-only" type="button" onclick="toggleConnectBar();document.getElementById('mainNav').classList.remove('mobile-open');">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+          Phone Connect
+        </button>
       </nav>
 
       <div class="topbar-actions">
-        <button class="btn-ghost" type="button" onclick="toggleConnectBar()">
+        <button class="btn-ghost desktop-connect-btn" type="button" onclick="toggleConnectBar()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
           Phone Connect
         </button>
-        <span class="live-chip"><span class="dot"></span><span id="sseStatus">SSE READY</span></span>
-        <button class="mobile-menu-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('mobile-open')" aria-label="Toggle Menu">
+        <span class="live-chip"><span class="dot"></span><span id="sseStatus">LIVE</span></span>
+        <button class="mobile-menu-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('mobile-open')" aria-label="Menu">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
@@ -722,10 +686,10 @@
 
   <div id="connectBar" class="connect-drawer">
     <div class="connect-drawer-inner">
-      <div style="display:grid;gap:4px;">
-        <strong style="font-size:0.9rem;color:var(--accent-amber-text);">Use PD-FX on iPhone, Android, iPad, or Remote Laptop</strong>
+      <div style="display:grid;gap:4px;min-width:0;">
+        <strong style="font-size:0.88rem;color:var(--accent-amber-text);">Connect Any Phone, iPad, or Remote Laptop</strong>
         <small id="connectLanText" style="color:var(--text-secondary);">Detecting local Wi-Fi URL...</small>
-        <small style="color:var(--text-muted);">iPhone Safari: open the Wi-Fi link &rarr; tap <strong>Share &rarr; Add to Home Screen</strong>. Outside your shop? Run <code>cloudflared tunnel --url http://localhost:3080</code>.</small>
+        <small style="color:var(--text-muted);">iPhone Safari: open Wi-Fi URL &rarr; <strong>Share &rarr; Add to Home Screen</strong>. Remote? Run <code>cloudflared tunnel --url http://localhost:3080</code>.</small>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-ghost btn-cyan" type="button" id="copyLanBtn">Copy Phone URL</button>
@@ -738,7 +702,7 @@
     <!-- TAB 1: WORKSTATION STUDIO -->
     <section id="view-studio" class="view active">
       <div class="studio-grid">
-        <!-- LEFT RAIL: INGEST & BRAND KIT -->
+        <!-- LEFT RAIL -->
         <form id="uploadForm" class="panel">
           <div class="panel-head">
             <h2 class="panel-title">
@@ -793,7 +757,7 @@
             </div>
             <div class="slot" style="grid-column:1 / -1;">
               <div class="slot-head"><strong>Custom Audio / Voice / SFX (<code>audio/</code>)</strong><span class="slot-count" id="cnt_f_audio">0</span></div>
-              <small>Optional MP3, WAV, M4A, OGG voiceover or sound effect attached to this reel</small>
+              <small>Optional MP3, WAV, M4A, OGG voiceover or sound effect</small>
               <input type="file" id="f_audio" accept="audio/*" multiple />
             </div>
           </div>
@@ -830,19 +794,18 @@
           </div>
 
           <button type="submit" class="btn-primary" id="submitBtn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Upload Fast &amp; Launch Antigravity Edit
           </button>
         </form>
 
-        <!-- CENTER STAGE: VIDEO MONITOR, FILMSTRIP & CONSOLE -->
+        <!-- CENTER STAGE -->
         <section class="panel col-stage">
           <div class="panel-head">
             <h2 class="panel-title">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               2. Live Studio Monitor
             </h2>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <span id="stageJobLabel" class="pill">No job selected</span>
               <button class="btn-ghost" type="button" onclick="refreshAll()">Refresh</button>
             </div>
@@ -866,7 +829,7 @@
           </div>
         </section>
 
-        <!-- RIGHT RAIL: REMOTE CONTROL, QUEUE & LOCAL MEMORY -->
+        <!-- RIGHT RAIL -->
         <section class="panel">
           <div class="panel-head">
             <h2 class="panel-title">
@@ -878,19 +841,19 @@
 
           <div class="sub-card">
             <div class="sub-title">Antigravity Remote Steering</div>
-            <div style="display:flex;gap:6px;">
-              <input id="remoteCmdInput" placeholder="Revise edit (e.g. zoom 3D phone more)..." />
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <input id="remoteCmdInput" placeholder="Revise edit (e.g. zoom 3D phone more)..." style="flex:1 1 180px;" />
               <button class="btn-ghost btn-cyan" type="button" onclick="sendActiveCommand('revise')">Send</button>
             </div>
             <div style="display:flex;gap:7px;flex-wrap:wrap;">
-              <button class="btn-ghost" type="button" onclick="sendActiveCommand('open_hyperframes_app')">Open HyperFrames App</button>
-              <button class="btn-ghost" type="button" onclick="sendActiveCommand('start_player')">Live Player (:3003)</button>
-              <button class="btn-ghost btn-cyan" type="button" onclick="sendActiveCommand('resume')">Resume (Switched Account)</button>
-              <a class="btn-ghost btn-cyan" id="finalDownloadBtn" style="display:none;" download>Download Final MP4</a>
+              <button class="btn-ghost" type="button" onclick="sendActiveCommand('open_hyperframes_app')">Open HyperFrames</button>
+              <button class="btn-ghost" type="button" onclick="sendActiveCommand('start_player')">Player (:3003)</button>
+              <button class="btn-ghost btn-cyan" type="button" onclick="sendActiveCommand('resume')">Resume Account</button>
+              <a class="btn-ghost btn-cyan" id="finalDownloadBtn" style="display:none;" download>Download MP4</a>
             </div>
             <div class="smart-banner">
               <strong style="font-size:0.76rem;color:var(--text-primary);">Multi-Account Failover Ready</strong>
-              <small style="font-size:0.71rem;color:var(--text-secondary);">All clips, previews &amp; editing memory live in SQLite. If Antigravity hits an account limit, switch Google account in Antigravity IDE (or add a Backup Google AI key in Settings) and tap <strong>Resume</strong>.</small>
+              <small style="font-size:0.71rem;color:var(--text-secondary);">Hit Antigravity limits? Switch Google account in IDE (or add a Backup Google key in Vault) and tap <strong>Resume Account</strong>.</small>
             </div>
           </div>
 
@@ -902,23 +865,37 @@
             <div id="jobsList" style="display:grid;gap:7px;max-height:245px;overflow:auto;"></div>
           </div>
 
+          <!-- CLEAN ON-DEMAND AI MEMORY CARD (NO AUTO FULL DUMP) -->
           <div class="sub-card">
             <div class="panel-head">
-              <span class="sub-title">Local AI Editing Memory</span>
-              <span class="pill">Persistent</span>
+              <span class="sub-title">AI Agent Memory</span>
+              <span class="pill">Scratch Folder Sync</span>
             </div>
-            <div id="memoryChips" class="chip-row"></div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input id="memKey" placeholder="Rule key" style="flex:1 1 100px;" />
-              <input id="memVal" placeholder="Fast < 1.5s hook + punchy SFX" style="flex:2 1 160px;" />
-              <button class="btn-ghost" type="button" onclick="saveMemoryRule()">Save</button>
+            <small style="color:var(--text-secondary);font-size:0.73rem;">Saved automatically in <code>workspaces/memory/&lt;user&gt;.json</code>. Hidden by default to keep your workspace clean.</small>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button class="btn-ghost btn-cyan" type="button" onclick="toggleAgentMemory()">Check Agent Memory</button>
+              <label class="btn-ghost" style="display:inline-flex;margin:0;cursor:pointer;">
+                Import from Computer
+                <input type="file" id="importMemoryFile" accept=".json,.txt" style="display:none;" onchange="importMemoryFromFile(this)" />
+              </label>
+              <button class="btn-ghost" type="button" onclick="exportMemoryToFile()">Export JSON</button>
+            </div>
+
+            <div id="memoryDrawer" class="memory-drawer">
+              <div id="memoryEditorList" style="display:grid;gap:7px;"></div>
+              <div class="mem-row">
+                <input id="memKey" placeholder="Rule key" />
+                <input id="memVal" placeholder="New preference value..." />
+                <button class="btn-ghost btn-cyan" type="button" onclick="saveMemoryRule()">+ Add</button>
+              </div>
+              <small id="memFilePathNote" class="mono" style="color:var(--text-muted);word-break:break-all;"></small>
             </div>
           </div>
         </section>
       </div>
     </section>
 
-    <!-- TAB 2: SOUND SFX & NCS MUSIC STUDIO -->
+    <!-- TAB 2: SOUND SFX & MUSIC -->
     <section id="view-audio" class="view">
       <div class="panel">
         <div class="panel-head">
@@ -931,11 +908,11 @@
         <div class="sub-card">
           <div class="sub-title" style="color:var(--accent-amber-text);">Add Custom Sound SFX or BGM Track</div>
           <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;">
-            <select id="sfxUploadKind" style="width:140px;">
+            <select id="sfxUploadKind" style="flex:0 1 135px;">
               <option value="sfx">SFX Hit</option>
               <option value="music">BGM Music</option>
             </select>
-            <select id="sfxUploadCat" style="width:150px;">
+            <select id="sfxUploadCat" style="flex:0 1 145px;">
               <option value="general">general</option>
               <option value="whoosh">whoosh</option>
               <option value="impact">impact</option>
@@ -945,16 +922,16 @@
               <option value="camera">camera</option>
               <option value="meme">meme</option>
             </select>
-            <input type="file" id="sfxUploadFile" accept="audio/*" style="max-width:290px;" />
+            <input type="file" id="sfxUploadFile" accept="audio/*" style="flex:1 1 210px;" />
             <button class="btn-ghost btn-cyan" type="button" onclick="uploadCustomSfx()">+ Upload to Library</button>
           </div>
         </div>
 
         <div class="panel-head">
           <h3 class="panel-title">Browse Indexed Library</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="sfxSearch" placeholder="Search whoosh, impact, ncs, bass..." style="width:240px;" />
-            <select id="sfxKind" style="width:130px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;width:min(100%, 460px);">
+            <input id="sfxSearch" placeholder="Search whoosh, impact, ncs..." style="flex:1 1 180px;" />
+            <select id="sfxKind" style="flex:0 1 120px;">
               <option value="">All Audio</option>
               <option value="sfx">SFX Hits</option>
               <option value="music">BGM Music</option>
@@ -967,25 +944,25 @@
       </div>
     </section>
 
-    <!-- TAB 3: ENCRYPTED MOBILE-TO-LAPTOP API VAULT -->
+    <!-- TAB 3: ENCRYPTED API VAULT -->
     <section id="view-vault" class="view">
       <div class="panel">
         <div class="panel-head">
           <div>
             <h2 class="hero-heading">API Connections &amp; Encrypted Vault</h2>
-            <small style="color:var(--text-secondary);">Client-side <span class="mono">ChaCha20-Poly1305</span> encryption before transfer &middot; Stored encrypted in <span class="mono">workspaces/vault.enc.json</span>.</small>
+            <small style="color:var(--text-secondary);">Client-side <span class="mono">ChaCha20-Poly1305</span> encryption before transfer &middot; Stored in <span class="mono">workspaces/vault.enc.json</span>.</small>
           </div>
           <button class="btn-ghost btn-cyan" type="button" onclick="checkLiveVaultBalances()">Refresh Live Credits</button>
         </div>
 
         <div class="smart-banner">
           <strong style="font-size:0.84rem;color:var(--accent-cyan);">1 Google Login Covers Multiple Free AI Tools + Automatic Failover</strong>
-          <small style="color:var(--text-secondary);">One Google AI Studio key powers Gemini Vision, Imagen/Nano Banana, Veo video &amp; speech. Add a second Google Account key below plus free Groq, Hugging Face, Pexels &amp; Sketchfab keys for unlimited resilience.</small>
+          <small style="color:var(--text-secondary);">One Google AI Studio key powers Gemini Vision, Imagen/Nano Banana, Veo video &amp; speech. Add a second Google Account key plus free Groq, Hugging Face, Pexels &amp; Sketchfab keys below.</small>
         </div>
 
         <div class="sub-card">
           <div class="row2">
-            <label>Pairing Secret (must match <code>PD_FX_INTERNAL_SECRET</code> in <code>.env</code>)
+            <label>Pairing Secret (<code>PD_FX_INTERNAL_SECRET</code> in <code>.env</code>)
               <input id="vaultPairingSecret" type="password" value="change-me-local-bridge-secret" />
             </label>
             <label>Transport Key Fingerprint
@@ -1000,7 +977,7 @@
   </main>
 
   <script>
-    // ---------- RFC 8439 SHA-256 + ChaCha20-Poly1305 AEAD in Pure JS (HTTP LAN & HTTPS) ----------
+    // ---------- RFC 8439 SHA-256 + ChaCha20-Poly1305 AEAD ----------
     function sha256Bytes(msgBytes) {
       const K = [
         0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
@@ -1120,11 +1097,12 @@
       return { nonce_b64: toB64(nonce), ciphertext_b64: toB64(full) };
     }
 
-    // ---------- Studio State, File Indicators & Navigation ----------
+    // ---------- Studio State & Helpers ----------
     let selectedJobId = null;
     let activeSse = null;
     let pinnedSfx = [];
     let toastTimer = null;
+    let cachedMemoryData = null;
 
     function showToast(msg, kind = 'ok') {
       const el = document.getElementById('toast');
@@ -1133,6 +1111,10 @@
       el.style.display = 'block';
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4200);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
 
     const uidInput = document.getElementById('userId');
@@ -1152,9 +1134,9 @@
       });
     });
 
-    document.querySelectorAll('.nav-btn').forEach((btn) => {
+    document.querySelectorAll('.nav-btn[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.nav-btn[data-tab]').forEach((b) => b.classList.remove('active'));
         document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById('view-' + btn.dataset.tab).classList.add('active');
@@ -1168,19 +1150,16 @@
       if (!jobId) return;
       if (activeSse) activeSse.close();
       activeSse = new EventSource('/api/jobs/' + encodeURIComponent(jobId) + '/events');
-      activeSse.onopen = () => { document.getElementById('sseStatus').textContent = 'SSE LIVE'; };
-      activeSse.onerror = () => { document.getElementById('sseStatus').textContent = 'RECONNECTING'; };
+      activeSse.onopen = () => { document.getElementById('sseStatus').textContent = 'LIVE'; };
+      activeSse.onerror = () => { document.getElementById('sseStatus').textContent = 'SYNC'; };
       activeSse.onmessage = () => { loadJobs(); loadStageDetails(jobId); };
     }
 
-    async function loadBrandAndMemory() {
+    async function loadBrand() {
       const uid = uidInput.value.trim() || 'guest';
       localStorage.setItem('pdfx_uid', uid);
       try {
-        const [br, mr] = await Promise.all([
-          fetch('/api/users/' + encodeURIComponent(uid) + '/brand-kit'),
-          fetch('/api/users/' + encodeURIComponent(uid) + '/memory'),
-        ]);
+        const br = await fetch('/api/users/' + encodeURIComponent(uid) + '/brand-kit');
         if (br.ok) {
           const k = await br.json();
           if (k.shop_name) document.getElementById('shopName').value = k.shop_name;
@@ -1188,34 +1167,137 @@
           if (k.handle) document.getElementById('handle').value = k.handle;
           if (k.address) document.getElementById('address').value = k.address;
         }
-        if (mr.ok) {
-          const m = await mr.json();
-          const chips = (m.preferences || []).map((p) => `<span class="chip"><strong>${p.k}:</strong> ${p.v}</span>`).join('')
-            + (m.recent_lessons || []).map((l) => `<span class="chip">${l.note}</span>`).join('');
-          document.getElementById('memoryChips').innerHTML = chips || '<small style="color:var(--text-muted)">Preferences save automatically as you steer edits.</small>';
-        }
       } catch {}
+    }
+
+    // ---------- On-Demand Editable AI Memory (Scratch Folder Sync) ----------
+    async function toggleAgentMemory() {
+      const drawer = document.getElementById('memoryDrawer');
+      if (drawer.classList.contains('open')) {
+        drawer.classList.remove('open');
+        return;
+      }
+      drawer.classList.add('open');
+      await fetchAndRenderMemory();
+    }
+
+    async function fetchAndRenderMemory() {
+      const uid = uidInput.value.trim() || 'guest';
+      try {
+        const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/memory');
+        if (!r.ok) return;
+        const m = await r.json();
+        cachedMemoryData = m;
+        const prefs = m.preferences || [];
+        const listEl = document.getElementById('memoryEditorList');
+        if (!prefs.length) {
+          listEl.innerHTML = '<small style="color:var(--text-muted)">No saved memory rules yet. Add a rule below or import a JSON file.</small>';
+        } else {
+          listEl.innerHTML = prefs.map((p) => {
+            const kEsc = escapeHtml(p.k);
+            const vEsc = escapeHtml(p.v);
+            return `<div class="mem-row">
+              <input class="mono" value="${kEsc}" readonly />
+              <input id="mem_edit_${kEsc}" value="${vEsc}" />
+              <div style="display:flex;gap:5px;">
+                <button class="btn-ghost btn-cyan" type="button" onclick="updateMemoryRule('${kEsc}')">Save</button>
+                <button class="btn-ghost btn-danger" type="button" onclick="deleteMemoryRule('${kEsc}')">&times;</button>
+              </div>
+            </div>`;
+          }).join('');
+        }
+        document.getElementById('memFilePathNote').textContent = 'Synced: workspaces/memory/' + uid + '.json';
+      } catch {
+        showToast('Could not load agent memory.', 'err');
+      }
     }
 
     async function saveMemoryRule() {
       const uid = uidInput.value.trim() || 'guest';
       const key = document.getElementById('memKey').value.trim() || 'style_pref';
       const value = document.getElementById('memVal').value.trim();
-      if (!value) return;
-      await fetch('/api/users/' + encodeURIComponent(uid) + '/memory', {
+      if (!value) return showToast('Enter a preference value first.', 'err');
+      const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/memory', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, value })
       });
-      document.getElementById('memKey').value = '';
-      document.getElementById('memVal').value = '';
-      showToast('Saved editing rule to local memory', 'ok');
-      loadBrandAndMemory();
+      if (r.ok) {
+        document.getElementById('memKey').value = '';
+        document.getElementById('memVal').value = '';
+        showToast('Memory saved & synced to scratch folder!', 'ok');
+        await fetchAndRenderMemory();
+      }
+    }
+
+    async function updateMemoryRule(key) {
+      const uid = uidInput.value.trim() || 'guest';
+      const inputEl = document.getElementById('mem_edit_' + key);
+      if (!inputEl) return;
+      const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/memory', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, value: inputEl.value.trim() })
+      });
+      if (r.ok) showToast('Updated rule `' + key + '`', 'ok');
+    }
+
+    async function deleteMemoryRule(key) {
+      const uid = uidInput.value.trim() || 'guest';
+      const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/memory/' + encodeURIComponent(key), { method: 'DELETE' });
+      if (r.ok) {
+        showToast('Deleted rule `' + key + '`', 'ok');
+        await fetchAndRenderMemory();
+      }
+    }
+
+    async function importMemoryFromFile(inputEl) {
+      if (!inputEl.files || !inputEl.files.length) return;
+      const file = inputEl.files[0];
+      const uid = uidInput.value.trim() || 'guest';
+      try {
+        const text = await file.text();
+        let prefs = [];
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed.preferences)) {
+            prefs = parsed.preferences.map((p) => ({ k: String(p.k || p.key || 'rule'), v: String(p.v || p.value || '') }));
+          } else if (typeof parsed === 'object' && parsed) {
+            prefs = Object.entries(parsed).map(([k, v]) => ({ k, v: typeof v === 'string' ? v : JSON.stringify(v) }));
+          }
+        } else {
+          prefs = [{ k: 'imported_notes', v: text.slice(0, 600).trim() }];
+        }
+        const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/memory', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ preferences: prefs })
+        });
+        if (!r.ok) throw new Error('Import failed');
+        document.getElementById('memoryDrawer').classList.add('open');
+        showToast('Imported ' + prefs.length + ' memory rule(s)!', 'ok');
+        await fetchAndRenderMemory();
+      } catch (err) {
+        showToast('Import error: ' + err.message, 'err');
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
+    async function exportMemoryToFile() {
+      const uid = uidInput.value.trim() || 'guest';
+      const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/memory');
+      if (!r.ok) return showToast('Could not export memory.', 'err');
+      const data = await r.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = uid + '-memory.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
     }
 
     function renderPinnedSfx() {
       const el = document.getElementById('pinnedSfxRow');
       el.innerHTML = pinnedSfx.map((s, idx) =>
-        `<span class="chip"><span class="mono">${s.kind}</span> ${s.name} <a href="#" onclick="pinnedSfx.splice(${idx},1);renderPinnedSfx();return false;" style="color:#FCA5A5;text-decoration:none;">&times;</a></span>`
+        `<span class="chip"><span class="mono">${escapeHtml(s.kind)}</span> ${escapeHtml(s.name)} <a href="#" onclick="pinnedSfx.splice(${idx},1);renderPinnedSfx();return false;" style="color:#FCA5A5;text-decoration:none;">&times;</a></span>`
       ).join('');
     }
 
@@ -1234,11 +1316,11 @@
         const live = ['editing', 'rendering', 'normalizing', 'queued', 'ready_for_agent'].includes(j.status);
         const sel = j.job_id === selectedJobId;
         return `<div class="job-row ${sel ? 'selected' : ''}" onclick="selectJob('${j.job_id}')">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong class="mono" style="font-size:0.78rem;">${j.job_id}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong class="mono" style="font-size:0.76rem;">${j.job_id}</strong>
             <span class="pill ${done ? 'pill-done' : (live ? 'pill-live' : '')}">${j.status}</span>
           </div>
-          <small style="color:var(--text-secondary);font-size:0.74rem;">${j.status_message || ''}</small>
+          <small style="color:var(--text-secondary);font-size:0.73rem;">${escapeHtml(j.status_message || '')}</small>
         </div>`;
       }).join('') || '<small style="color:var(--text-muted)">No jobs in queue yet.</small>';
 
@@ -1275,7 +1357,7 @@
         stage.innerHTML = `<video controls playsinline src="${vids[0].url}"></video><small class="mono" style="color:var(--accent-cyan)">Streaming live editing draft...</small>`;
         dlBtn.style.display = 'none';
       } else {
-        stage.innerHTML = `<div style="text-align:center;padding:24px;display:grid;gap:10px;justify-items:center;"><span class="pill pill-live">${job.status}</span><p style="color:var(--text-secondary);margin:0;max-width:420px;">${job.status_message || 'Preparing media...'}</p></div>`;
+        stage.innerHTML = `<div style="text-align:center;padding:20px;display:grid;gap:10px;justify-items:center;"><span class="pill pill-live">${job.status}</span><p style="color:var(--text-secondary);margin:0;max-width:420px;">${escapeHtml(job.status_message || 'Preparing media...')}</p></div>`;
         dlBtn.style.display = 'none';
       }
 
@@ -1294,24 +1376,13 @@
       });
       const d = await r.json();
       if (!r.ok) return showToast(d.error || 'Command failed', 'err');
-      if (action === 'revise') {
-        document.getElementById('remoteCmdInput').value = '';
-        showToast('Remote edit sent to Antigravity!', 'ok');
-      }
-      if (action === 'start_player' && d.player_url) {
-        window.open(d.player_url, '_blank');
-        showToast('Started live player at ' + d.player_url, 'ok');
-      }
-      if (action === 'open_hyperframes_app') {
-        showToast(d.ok ? (d.message || 'Opened in HyperFrames Desktop App!') : (d.stderr || d.message || 'Could not open HyperFrames App'), d.ok ? 'ok' : 'err');
-      }
-      if (action === 'resume') {
-        showToast('Resumed job for active Antigravity Google account!', 'ok');
-      }
+      if (action === 'revise') { document.getElementById('remoteCmdInput').value = ''; showToast('Remote edit sent!', 'ok'); }
+      if (action === 'start_player' && d.player_url) { window.open(d.player_url, '_blank'); showToast('Started player at ' + d.player_url, 'ok'); }
+      if (action === 'open_hyperframes_app') showToast(d.ok ? (d.message || 'Opened HyperFrames App!') : (d.stderr || d.message || 'Open failed'), d.ok ? 'ok' : 'err');
+      if (action === 'resume') showToast('Resumed job for active Google account!', 'ok');
       loadJobs();
     }
 
-    // ---------- Parallel Multi-File Fast Uploader ----------
     document.getElementById('uploadForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submitBtn');
@@ -1325,8 +1396,7 @@
 
       try {
         const initRes = await fetch('/api/jobs/init', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             userId: uidInput.value.trim(),
             shopName: document.getElementById('shopName').value,
@@ -1396,7 +1466,7 @@
         pinnedSfx = [];
         renderPinnedSfx();
         showToast('Job ' + jobId + ' queued for editing!', 'ok');
-        loadBrandAndMemory();
+        loadBrand();
         loadJobs();
       } catch (err) {
         showToast('Upload error: ' + err.message, 'err');
@@ -1406,7 +1476,6 @@
       }
     });
 
-    // ---------- Phone / Device Connect Info ----------
     let cachedLanUrl = location.origin;
     async function toggleConnectBar() {
       const bar = document.getElementById('connectBar');
@@ -1418,7 +1487,7 @@
           const d = await r.json();
           cachedLanUrl = d.lan_url || location.origin;
           document.getElementById('connectLanText').innerHTML =
-            `Wi-Fi Phone URL: <code style="color:var(--accent-cyan);font-size:0.9rem;">${cachedLanUrl}</code> &middot; WhatsApp QR: <strong>${d.wa_qr_enabled ? 'Enabled' : 'Off'}</strong>`;
+            `Wi-Fi URL: <code style="color:var(--accent-cyan);">${cachedLanUrl}</code> &middot; WhatsApp QR: <strong>${d.wa_qr_enabled ? 'Enabled' : 'Off'}</strong>`;
         } catch {}
       }
     }
@@ -1427,7 +1496,6 @@
       catch { showToast('Open ' + cachedLanUrl + ' on your phone', 'ok'); }
     });
 
-    // ---------- SFX Upload & Browser ----------
     async function uploadCustomSfx() {
       const fileEl = document.getElementById('sfxUploadFile');
       if (!fileEl.files || !fileEl.files.length) return showToast('Choose an .mp3 / .wav / .m4a file first.', 'err');
@@ -1453,8 +1521,8 @@
         const safeJson = JSON.stringify({ name: it.name, kind: it.kind, path: it.path }).replace(/"/g, '&quot;');
         return `<div class="sfx-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.83rem;word-break:break-word;">${it.name}</strong>
-            <span class="pill">${it.category}</span>
+            <strong style="font-size:0.83rem;word-break:break-word;">${escapeHtml(it.name)}</strong>
+            <span class="pill">${escapeHtml(it.category)}</span>
           </div>
           <audio controls preload="none" src="/api/sfx/file/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.name)}" style="width:100%;height:36px;"></audio>
           <button class="btn-ghost btn-cyan" type="button" onclick="pinnedSfx.push(JSON.parse(this.dataset.item));renderPinnedSfx();showToast('Pinned to next reel','ok');" data-item="${safeJson}">+ Pin to Next Reel</button>
@@ -1462,7 +1530,6 @@
       }).join('') || '<small style="color:var(--text-muted)">No matching audio files.</small>';
     }
 
-    // ---------- Encrypted API Vault ----------
     function renderVault(data) {
       if (data.key_fingerprint) document.getElementById('vaultFingerprint').value = data.key_fingerprint;
       const list = data.providers || [];
@@ -1471,14 +1538,14 @@
           : (p.live_status === 'low_credits' || p.live_status === 'quota_low' ? 'pill-warn' : 'pill-err');
         const badgeText = p.balance_or_quota ? p.balance_or_quota : p.live_status;
         return `<div class="sub-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <strong style="font-size:0.88rem;">${p.label}</strong>
-            <span class="pill ${cls}">${p.live_status}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:0.86rem;">${escapeHtml(p.label)}</strong>
+            <span class="pill ${cls}">${escapeHtml(p.live_status)}</span>
           </div>
-          <small style="color:var(--text-secondary);">${p.free_tier_note || ''} ${p.signup_url ? `<a href="${p.signup_url}" target="_blank" style="color:var(--accent-cyan);text-decoration:none;">Get Free Key &nearr;</a>` : ''}</small>
-          <small style="color:var(--text-primary);">Key: <code>${p.masked_preview}</code> &middot; <strong style="color:var(--accent-amber-text);">${badgeText}</strong></small>
-          <div style="display:flex;gap:6px;">
-            <input id="tok_${p.id}" type="password" placeholder="Paste new ${p.env_var}..." />
+          <small style="color:var(--text-secondary);">${escapeHtml(p.free_tier_note || '')} ${p.signup_url ? `<a href="${p.signup_url}" target="_blank" style="color:var(--accent-cyan);text-decoration:none;">Get Free Key &nearr;</a>` : ''}</small>
+          <small style="color:var(--text-primary);word-break:break-word;">Key: <code>${escapeHtml(p.masked_preview)}</code> &middot; <strong style="color:var(--accent-amber-text);">${escapeHtml(badgeText)}</strong></small>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input id="tok_${p.id}" type="password" placeholder="Paste new ${p.env_var}..." style="flex:1 1 180px;" />
             <button class="btn-ghost btn-cyan" type="button" onclick="rotateEncryptedKey('${p.id}')">Encrypt &amp; Save</button>
           </div>
         </div>`;
@@ -1512,7 +1579,7 @@
       checkLiveVaultBalances();
     }
 
-    function refreshAll() { loadBrandAndMemory(); loadJobs(); }
+    function refreshAll() { loadBrand(); loadJobs(); }
     uidInput.addEventListener('change', refreshAll);
     refreshAll();
     setInterval(loadJobs, 8000);

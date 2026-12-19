@@ -61,6 +61,7 @@ pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
         .route("/api/settings/vault/rotate", post(vault_rotate_handler))
         .route("/api/users/{user_id}/brand-kit", get(get_brand_kit_handler).post(save_brand_kit_handler))
         .route("/api/users/{user_id}/memory", get(get_user_memory_handler).post(save_user_memory_handler))
+        .route("/api/users/{user_id}/memory/{key}", axum::routing::delete(delete_user_memory_handler))
         .route("/api/jobs", get(list_jobs_handler).post(create_job_handler))
         .route("/api/jobs/init", post(init_job_fast_handler))
         .route("/api/jobs/{job_id}/assets", post(upload_job_asset_fast_handler))
@@ -873,9 +874,31 @@ async fn get_user_memory_handler(
 }
 
 #[derive(Deserialize)]
+struct BulkMemoryPref {
+    k: String,
+    v: String,
+}
+
+#[derive(Deserialize)]
 struct SaveMemoryBody {
-    key: String,
-    value: String,
+    key: Option<String>,
+    value: Option<String>,
+    preferences: Option<Vec<BulkMemoryPref>>,
+}
+
+fn sync_memory_file(workspaces_dir: &Path, user_id: &str, mem: &serde_json::Value) -> Option<String> {
+    let uid = sanitize_id(user_id, "guest");
+    let dir = workspaces_dir.join("memory");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return None;
+    }
+    let path = dir.join(format!("{uid}.json"));
+    if let Ok(pretty) = serde_json::to_string_pretty(mem)
+        && std::fs::write(&path, pretty).is_ok()
+    {
+        return Some(path.display().to_string());
+    }
+    None
 }
 
 async fn save_user_memory_handler(
@@ -885,12 +908,53 @@ async fn save_user_memory_handler(
     Json(body): Json<SaveMemoryBody>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
     check_api_auth(&state, &headers)?;
+    if let (Some(k), Some(v)) = (body.key.as_deref(), body.value.as_deref()) {
+        if !v.trim().is_empty() {
+            state
+                .coordinator
+                .db
+                .upsert_user_memory(&user_id, k, v)
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+        }
+    }
+    if let Some(prefs) = body.preferences {
+        for p in prefs {
+            if !p.k.trim().is_empty() && !p.v.trim().is_empty() {
+                state
+                    .coordinator
+                    .db
+                    .upsert_user_memory(&user_id, &p.k, &p.v)
+                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+            }
+        }
+    }
+    let mem = state
+        .coordinator
+        .db
+        .get_compact_user_memory(&user_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    let file_path = sync_memory_file(&state.coordinator.config.workspaces_dir, &user_id, &mem);
+    Ok(Json(json!({ "ok": true, "memory": mem, "memory_file": file_path })))
+}
+
+async fn delete_user_memory_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath((user_id, key)): AxumPath<(String, String)>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
     state
         .coordinator
         .db
-        .upsert_user_memory(&user_id, &body.key, &body.value)
+        .delete_user_memory(&user_id, &key)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
-    Ok(Json(json!({ "ok": true })))
+    let mem = state
+        .coordinator
+        .db
+        .get_compact_user_memory(&user_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    let file_path = sync_memory_file(&state.coordinator.config.workspaces_dir, &user_id, &mem);
+    Ok(Json(json!({ "ok": true, "memory": mem, "memory_file": file_path })))
 }
 
 #[derive(Deserialize)]

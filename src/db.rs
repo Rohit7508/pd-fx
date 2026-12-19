@@ -527,6 +527,18 @@ impl Database {
         Ok(())
     }
 
+    /// Delete a specific learned preference rule for a user.
+    pub fn delete_user_memory(&self, user_id: &str, key: &str) -> anyhow::Result<bool> {
+        let uid = sanitize_id(user_id, "guest");
+        let clean_key = sanitize_id(key, "pref");
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        let deleted = conn.execute(
+            "DELETE FROM user_memory WHERE user_id = ?1 AND memory_key = ?2",
+            params![uid, clean_key],
+        )?;
+        Ok(deleted > 0)
+    }
+
     /// Record a short edit summary or revision feedback into user history (capped in queries for low token cost).
     pub fn record_edit_history(&self, user_id: &str, job_id: &str, note: &str) -> anyhow::Result<()> {
         let uid = sanitize_id(user_id, "guest");
