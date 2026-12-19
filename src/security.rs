@@ -116,6 +116,7 @@ pub enum DetectedMediaKind {
     Video,
     Image,
     Audio,
+    Model3D,
 }
 
 /// Inspect file header magic bytes to reject spoofed executables or invalid uploads.
@@ -177,6 +178,16 @@ pub fn validate_media_magic(header: &[u8], filename: &str) -> Result<DetectedMed
     // AAC ADTS: FF F1 or FF F9
     if header[0] == 0xFF && (header[1] == 0xF1 || header[1] == 0xF9) {
         return Ok(DetectedMediaKind::Audio);
+    }
+    // 3D GLB binary (`glTF`) or JSON `.gltf`
+    if header.starts_with(b"glTF") {
+        return Ok(DetectedMediaKind::Model3D);
+    }
+    if lower.ends_with(".gltf") && header.first() == Some(&b'{') {
+        let preview = String::from_utf8_lossy(header);
+        if preview.contains("\"asset\"") {
+            return Ok(DetectedMediaKind::Model3D);
+        }
     }
 
     Err(format!("unrecognized or disallowed media signature for `{filename}`"))

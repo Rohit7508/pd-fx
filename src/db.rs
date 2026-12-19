@@ -131,6 +131,30 @@ impl Database {
                 message TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS job_sfx (
+                job_id TEXT NOT NULL REFERENCES jobs(job_id) ON DELETE CASCADE,
+                track_path TEXT NOT NULL,
+                track_kind TEXT NOT NULL,
+                PRIMARY KEY (job_id, track_path)
+            );
+
+            CREATE TABLE IF NOT EXISTS user_memory (
+                user_id TEXT NOT NULL,
+                memory_key TEXT NOT NULL,
+                memory_value TEXT NOT NULL,
+                hit_count INTEGER NOT NULL DEFAULT 1,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, memory_key)
+            );
+
+            CREATE TABLE IF NOT EXISTS user_edit_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                job_id TEXT NOT NULL,
+                note TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
             "#,
         )?;
 
@@ -426,6 +450,136 @@ impl Database {
             params![job_id, prompt, now],
         )?;
         Ok(())
+    }
+
+    pub fn add_job_log(&self, job_id: &str, level: &str, message: &str) -> anyhow::Result<()> {
+        let now = Utc::now().to_rfc3339();
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        conn.execute(
+            "INSERT INTO job_logs (job_id, level, message, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![job_id, level, message, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_job_logs(&self, job_id: &str, limit: usize) -> anyhow::Result<Vec<serde_json::Value>> {
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        let mut stmt = conn.prepare(
+            "SELECT level, message, created_at FROM job_logs WHERE job_id = ?1 ORDER BY id DESC LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(params![job_id, limit.clamp(1, 200) as i64], |r| {
+            Ok(serde_json::json!({
+                "level": r.get::<_, String>(0)?,
+                "message": r.get::<_, String>(1)?,
+                "created_at": r.get::<_, String>(2)?,
+            }))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        out.reverse();
+        Ok(out)
+    }
+
+    pub fn add_job_sfx(&self, job_id: &str, track_path: &str, track_kind: &str) -> anyhow::Result<()> {
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        conn.execute(
+            "INSERT OR IGNORE INTO job_sfx (job_id, track_path, track_kind) VALUES (?1, ?2, ?3)",
+            params![job_id, track_path, track_kind],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_job_sfx(&self, job_id: &str) -> anyhow::Result<Vec<serde_json::Value>> {
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        let mut stmt = conn.prepare("SELECT track_path, track_kind FROM job_sfx WHERE job_id = ?1")?;
+        let rows = stmt.query_map(params![job_id], |r| {
+            Ok(serde_json::json!({
+                "path": r.get::<_, String>(0)?,
+                "kind": r.get::<_, String>(1)?
+            }))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    /// Save a compact learned style preference or edit lesson for a user (`user_memory`).
+    pub fn upsert_user_memory(&self, user_id: &str, key: &str, value: &str) -> anyhow::Result<()> {
+        let uid = sanitize_id(user_id, "guest");
+        let clean_key = sanitize_id(key, "pref");
+        let now = Utc::now().to_rfc3339();
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        conn.execute(
+            r#"
+            INSERT INTO user_memory (user_id, memory_key, memory_value, hit_count, updated_at)
+            VALUES (?1, ?2, ?3, 1, ?4)
+            ON CONFLICT(user_id, memory_key) DO UPDATE SET
+                memory_value = excluded.memory_value,
+                hit_count = user_memory.hit_count + 1,
+                updated_at = excluded.updated_at
+            "#,
+            params![uid, clean_key, value.trim(), now],
+        )?;
+        Ok(())
+    }
+
+    /// Record a short edit summary or revision feedback into user history (capped in queries for low token cost).
+    pub fn record_edit_history(&self, user_id: &str, job_id: &str, note: &str) -> anyhow::Result<()> {
+        let uid = sanitize_id(user_id, "guest");
+        let now = Utc::now().to_rfc3339();
+        let trimmed: String = note.trim().chars().take(240).collect();
+        if trimmed.is_empty() {
+            return Ok(());
+        }
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+        conn.execute(
+            "INSERT INTO user_edit_history (user_id, job_id, note, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![uid, job_id, trimmed, now],
+        )?;
+        Ok(())
+    }
+
+    /// Return token-optimized compact user editing memory (preferences + last 5 learned notes).
+    pub fn get_compact_user_memory(&self, user_id: &str) -> anyhow::Result<serde_json::Value> {
+        let uid = sanitize_id(user_id, "guest");
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("db lock poisoned"))?;
+
+        let mut stmt1 = conn.prepare(
+            "SELECT memory_key, memory_value, hit_count FROM user_memory WHERE user_id = ?1 ORDER BY hit_count DESC, updated_at DESC LIMIT 12",
+        )?;
+        let prefs: Vec<serde_json::Value> = stmt1
+            .query_map(params![uid], |r| {
+                Ok(serde_json::json!({
+                    "k": r.get::<_, String>(0)?,
+                    "v": r.get::<_, String>(1)?,
+                    "hits": r.get::<_, i64>(2)?
+                }))
+            })?
+            .flatten()
+            .collect();
+
+        let mut stmt2 = conn.prepare(
+            "SELECT job_id, note, created_at FROM user_edit_history WHERE user_id = ?1 ORDER BY id DESC LIMIT 5",
+        )?;
+        let history: Vec<serde_json::Value> = stmt2
+            .query_map(params![uid], |r| {
+                Ok(serde_json::json!({
+                    "job": r.get::<_, String>(0)?,
+                    "note": r.get::<_, String>(1)?
+                }))
+            })?
+            .flatten()
+            .collect();
+
+        Ok(serde_json::json!({
+            "user_id": uid,
+            "preferences": prefs,
+            "recent_lessons": history
+        }))
     }
 
     fn map_job_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<JobRecord> {

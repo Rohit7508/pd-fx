@@ -1,5 +1,6 @@
 # Rust build artifacts
 /target/
+/target_live/
 **/*.rs.bk
 
 # Secrets & local runtime data

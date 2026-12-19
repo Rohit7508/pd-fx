@@ -3,182 +3,833 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="/favicon.ico" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>PD-FX · AI Reel Studio (Rust Engine)</title>
+  <title>PD-FX Studio · AI Video &amp; 3D Reel Engine</title>
   <style>
-    :root { --bg:#0a0c10; --card:#131722; --card2:#1b2131; --border:#2b3347; --text:#f4f7ff; --muted:#97a3b6; --accent:#e50914; --gold:#f5b82e; --ok:#22c55e; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif; background:radial-gradient(circle at top right,#1f1016,var(--bg) 52%); color:var(--text); padding:16px 16px 64px; }
-    .wrap { max-width:740px; margin:0 auto; display:grid; gap:16px; }
-    header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--card); border:1px solid var(--border); border-radius:16px; }
-    h1 { margin:0; font-size:1.15rem; }
-    .badge { font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(229,9,20,.16); color:#ff767e; border:1px solid rgba(229,9,20,.4); }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; display:grid; gap:12px; }
-    .card h2 { margin:0; font-size:.98rem; color:var(--gold); }
-    .row { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); }
-    label { display:grid; gap:5px; font-size:.8rem; color:var(--muted); }
-    input, textarea, select { width:100%; background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:.94rem; font-family:inherit; }
-    textarea { min-height:84px; resize:vertical; }
-    .slots { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
-    .slot { border:1px dashed var(--border); border-radius:12px; padding:12px; background:rgba(255,255,255,.02); display:grid; gap:6px; }
-    .slot strong { font-size:.84rem; }
-    .slot small { font-size:.72rem; color:var(--muted); }
-    .slot input[type=file] { padding:6px; font-size:.78rem; }
-    .btn { border:0; border-radius:12px; padding:13px 18px; font-weight:700; font-size:.98rem; cursor:pointer; background:linear-gradient(135deg,var(--accent),#ff414d); color:#fff; }
-    .btn:disabled { opacity:.55; cursor:not-allowed; }
-    .btn2 { background:var(--card2); color:var(--text); border:1px solid var(--border); padding:8px 12px; font-size:.82rem; border-radius:10px; text-decoration:none; display:inline-block; }
-    .bar { height:8px; border-radius:99px; background:var(--card2); overflow:hidden; display:none; }
-    .bar>div { height:100%; width:0%; background:linear-gradient(90deg,var(--gold),var(--accent)); transition:width .2s; }
-    .job { padding:12px; border-radius:12px; background:var(--card2); border:1px solid var(--border); display:grid; gap:8px; }
-    .pill { font-size:.72rem; padding:3px 9px; border-radius:999px; background:#263044; color:#dbe5ff; }
-    .pill-done { background:rgba(34,197,94,.16); color:#6ee7a0; }
-    video { width:100%; max-height:440px; border-radius:10px; background:#000; }
+    :root {
+      --bg: #07090e;
+      --bg-panel: #0e121b;
+      --bg-card: #141a27;
+      --bg-input: #0b0f17;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f6fc;
+      --muted: #8b97ae;
+      --red: #e50914;
+      --red-glow: rgba(229, 9, 20, 0.25);
+      --gold: #f5b82e;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(229, 9, 20, 0.14), transparent 60%),
+        radial-gradient(700px 450px at 10% 0%, rgba(56, 189, 248, 0.08), transparent 55%),
+        var(--bg);
+    }
+
+    /* Top Studio Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; background: rgba(10, 13, 20, 0.88); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--red), #ff4b55); font-weight: 900; font-size: 0.85rem;
+      box-shadow: 0 6px 20px var(--red-glow);
+    }
+    .brand h1 { margin: 0; font-size: 1rem; letter-spacing: 0.02em; }
+    .brand small { display: block; font-size: 0.72rem; color: var(--muted); }
+    .nav-pills { display: flex; gap: 6px; background: var(--bg-panel); padding: 4px; border-radius: 11px; border: 1px solid var(--line); }
+    .nav-btn {
+      border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.82rem;
+      padding: 7px 13px; border-radius: 8px; cursor: pointer; transition: 0.18s;
+    }
+    .nav-btn.active { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+    .live-chip {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700;
+      padding: 5px 10px; border-radius: 999px; background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    .container { max-width: 1440px; margin: 0 auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Desktop Pro 3-Column Studio Grid -> Collapses Cleanly on Mobile */
+    .studio-grid {
+      display: grid; gap: 16px;
+      grid-template-columns: 390px minmax(0, 1fr) 360px;
+      align-items: start;
+    }
+    @media (max-width: 1220px) {
+      .studio-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 820px) {
+      .topbar { flex-wrap: wrap; padding: 10px 12px; }
+      .studio-grid { grid-template-columns: 1fr; }
+      .nav-pills { width: 100%; justify-content: space-between; }
+      .nav-btn { flex: 1; text-align: center; padding: 8px 6px; font-size: 0.78rem; }
+    }
+
+    .panel {
+      background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 15px; display: grid; gap: 13px;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .panel-title { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--gold); letter-spacing: 0.02em; text-transform: uppercase; }
+    .sub-card { background: var(--bg-card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+
+    .row2 { display: grid; gap: 9px; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+
+    label { display: grid; gap: 4px; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--bg-input); color: var(--text); border: 1px solid var(--line);
+      border-radius: 9px; padding: 9px 11px; font-size: 0.88rem; font-family: inherit; transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .slots-grid { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 460px) { .slots-grid { grid-template-columns: 1fr; } }
+    .slot {
+      border: 1px dashed var(--line-strong); border-radius: 10px; padding: 9px; background: rgba(255,255,255,0.015);
+      display: grid; gap: 4px;
+    }
+    .slot strong { font-size: 0.79rem; color: var(--text); }
+    .slot small { font-size: 0.69rem; color: var(--muted); }
+    .slot input[type=file] { padding: 4px; font-size: 0.74rem; border: 0; background: transparent; }
+
+    .btn-primary {
+      border: 0; border-radius: 11px; padding: 12px 16px; font-weight: 700; font-size: 0.92rem;
+      cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--red), #ff3d47);
+      box-shadow: 0 8px 24px var(--red-glow); transition: transform .12s, opacity .15s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      border: 1px solid var(--line); background: var(--bg-card); color: var(--text);
+      padding: 7px 11px; border-radius: 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost:hover { border-color: var(--line-strong); }
+    .btn-cyan { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+
+    .progress-wrap { display: none; gap: 6px; }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--bg-input); overflow: hidden; border: 1px solid var(--line); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--red)); transition: width .15s; }
+
+    /* Stage Video Monitor */
+    .stage-box {
+      background: #05070b; border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+      display: grid; gap: 10px; place-items: center; min-height: 360px;
+    }
+    .stage-box video { width: 100%; max-height: 520px; border-radius: 10px; background: #000; }
+    .filmstrip { display: flex; gap: 8px; overflow-x: auto; width: 100%; padding-bottom: 4px; }
+    .filmstrip img { height: 138px; border-radius: 8px; border: 1px solid var(--line-strong); flex-shrink: 0; }
+
+    .job-row {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-card);
+      display: grid; gap: 5px; cursor: pointer; transition: border-color .15s;
+    }
+    .job-row.selected { border-color: var(--cyan); background: rgba(56, 189, 248, 0.06); }
+    .pill { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #263147; color: #dbeafe; }
+    .pill-done { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .pill-live { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .pill-warn { background: rgba(245, 184, 46, 0.18); color: #fde047; }
+    .pill-err { background: rgba(229, 9, 20, 0.2); color: #fca5a5; }
+
+    .console {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem;
+      background: #06080d; border: 1px solid var(--line); border-radius: 9px; padding: 9px;
+      color: #a6b4cc; max-height: 140px; overflow: auto; white-space: pre-wrap;
+    }
+
+    /* Sound Browser & Vault Cards */
+    .sfx-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+    .sfx-card {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 11px; padding: 10px;
+      display: grid; gap: 8px;
+    }
+    .vault-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { font-size: 0.72rem; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-card); color: var(--text); }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; z-index: 90; max-width: 380px;
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--cyan);
+      border-radius: 12px; padding: 11px 14px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5); display: none;
+    }
+    .toast.err { border-color: var(--red); color: #fecaca; }
+    .toast.ok { border-color: var(--green); color: #bbf7d0; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
+  <div id="toast" class="toast"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">PD</div>
       <div>
-        <h1>PD-FX AI Reel Studio</h1>
-        <small style="color:var(--muted)">Rust Intake · WhatsApp QR + Cloud · HyperFrames 9:16</small>
+        <h1>PD-FX Studio</h1>
+        <small>Fast Rust 9:16 Engine · HyperFrames 3D · Encrypted Sync</small>
       </div>
-      <span class="badge">ALL DEVICES PWA</span>
-    </header>
+    </div>
+    <nav class="nav-pills">
+      <button class="nav-btn active" data-tab="studio">Studio</button>
+      <button class="nav-btn" data-tab="audio">Sound &amp; SFX</button>
+      <button class="nav-btn" data-tab="vault">Settings &amp; API Vault</button>
+    </nav>
+    <span class="live-chip"><span class="dot"></span><span id="sseStatus">SSE READY</span></span>
+  </header>
 
-    <form id="jobForm" class="card">
-      <h2>1. Workspace &amp; Shop Brand Kit</h2>
-      <div class="row">
-        <label>User ID <input name="userId" id="userId" value="phone_doctor" required /></label>
-        <label>Shop / Brand Name <input name="shopName" id="shopName" placeholder="Phone Doctor" /></label>
-      </div>
-      <div class="row">
-        <label>Call / WhatsApp <input name="phone" id="phone" placeholder="70097-46451" /></label>
-        <label>Handle <input name="handle" id="handle" placeholder="@phone_doctor_phagwara" /></label>
-        <label>Address <input name="address" id="address" placeholder="Sherpur Road, Phagwara" /></label>
-      </div>
+  <main class="container">
+    <!-- TAB 1: PRO DESKTOP/MOBILE STUDIO -->
+    <section id="view-studio" class="view active">
+      <div class="studio-grid">
+        <!-- LEFT COLUMN: FAST UPLOAD & BRAND KIT -->
+        <form id="uploadForm" class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">1. Create Reel Job</h2>
+            <span class="pill">Parallel Fast Upload</span>
+          </div>
 
-      <h2>2. Upload 4K Clips &amp; Assets (Magic-Byte Verified)</h2>
-      <div class="slots">
-        <div class="slot"><strong>Main Clip (<code>main/</code>)</strong><small>Hero talking-head (.MOV/.MP4)</small><input type="file" name="main" accept="video/*" multiple /></div>
-        <div class="slot"><strong>Memes (<code>meme/</code>)</strong><small>Reaction hooks</small><input type="file" name="meme" accept="video/*,image/*" multiple /></div>
-        <div class="slot"><strong>Shop Images (<code>shop_images/</code>)</strong><small>Crowd / product shots</small><input type="file" name="shop_images" accept="image/*,video/*" multiple /></div>
-        <div class="slot"><strong>Brand Logo (<code>logo/</code>)</strong><small>Auto-saved to Brand Kit</small><input type="file" name="logo" accept="image/*" /></div>
-        <div class="slot"><strong>References (<code>references/</code>)</strong><small>Example style reels</small><input type="file" name="references" accept="video/*,image/*" multiple /></div>
-      </div>
+          <div class="sub-card">
+            <div class="row2">
+              <label>User ID <input id="userId" name="userId" value="phone_doctor" required /></label>
+              <label>Shop / Brand <input id="shopName" name="shopName" placeholder="Phone Doctor" /></label>
+            </div>
+            <div class="row2">
+              <label>Phone / WhatsApp <input id="phone" name="phone" placeholder="70097-46451" /></label>
+              <label>Social Handle <input id="handle" name="handle" placeholder="@phone_doctor_phagwara" /></label>
+            </div>
+            <label>Address / Tagline <input id="address" name="address" placeholder="Sherpur Road, Phagwara" /></label>
+          </div>
 
-      <h2>3. Style &amp; Prompt</h2>
-      <div class="row">
-        <label>Aspect Ratio
-          <select name="aspectRatio">
-            <option value="9:16" selected>9:16 Vertical (Reels / Shorts)</option>
-            <option value="16:9">16:9 Landscape</option>
-            <option value="1:1">1:1 Square</option>
-          </select>
-        </label>
-        <label>Template Pack
-          <select name="stylePack">
-            <option value="cinematic-multi-template" selected>All Templates (/vox + /breakdown + /ps2 + /minecraft + /map-route)</option>
-            <option value="vox-explainer">Vox Paper Collage</option>
-            <option value="3d-breakdown">3D Teardown &amp; Graph</option>
-          </select>
-        </label>
-      </div>
-      <label>Editing Instructions
-        <textarea name="prompt" placeholder="Fast hook with meme intro, 3D phone teardown zoom, crowd shop hype, NCS music, punchy SFX, CTA card..."></textarea>
-      </label>
+          <div class="slots-grid">
+            <div class="slot"><strong>Main Clip (<code>main/</code>)</strong><small>Hero talking-head .MOV/.MP4</small><input type="file" id="f_main" accept="video/*" multiple /></div>
+            <div class="slot"><strong>Memes (<code>meme/</code>)</strong><small>Reaction hooks</small><input type="file" id="f_meme" accept="video/*,image/*" multiple /></div>
+            <div class="slot"><strong>Shop Shots (<code>shop_images/</code>)</strong><small>Storefront &amp; crowd</small><input type="file" id="f_shop" accept="image/*,video/*" multiple /></div>
+            <div class="slot"><strong>3D Models (<code>models/</code>)</strong><small>.GLB / .GLTF 3D elements</small><input type="file" id="f_models" accept=".glb,.gltf" multiple /></div>
+            <div class="slot"><strong>Brand Logo (<code>logo/</code>)</strong><small>Auto-saved to Brand Kit</small><input type="file" id="f_logo" accept="image/*" /></div>
+            <div class="slot"><strong>References (<code>references/</code>)</strong><small>Style reference clips</small><input type="file" id="f_refs" accept="video/*,image/*" multiple /></div>
+          </div>
 
-      <div class="bar" id="bar"><div id="fill"></div></div>
-      <button type="submit" class="btn" id="btn">Upload &amp; Queue on Rust Engine</button>
-    </form>
+          <div class="sub-card">
+            <div class="row2">
+              <label>Aspect Ratio
+                <select id="aspectRatio">
+                  <option value="9:16" selected>9:16 Vertical (Reels/Shorts)</option>
+                  <option value="16:9">16:9 Landscape</option>
+                  <option value="1:1">1:1 Square</option>
+                </select>
+              </label>
+              <label>Render Profile (CRF 16)
+                <select id="stylePack">
+                  <option value="cinematic-multi-template" selected>All Templates + 3D Fast (1-3m)</option>
+                  <option value="3d-breakdown">3D Teardown + Camera + Graph</option>
+                  <option value="vox-explainer">Vox Paper Collage Explainer</option>
+                </select>
+              </label>
+            </div>
+            <label>Prompt &amp; Edit Instructions
+              <textarea id="prompt" placeholder="Fast 1.5s hook with meme, 3D phone teardown zoom + right angle, NCS music + punchy SFX, CTA card..."></textarea>
+            </label>
+            <div id="pinnedSfxRow" class="chip-row"></div>
+          </div>
 
-    <section class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2 style="margin:0;">Jobs Queue</h2>
-        <button type="button" class="btn2" id="refreshBtn">Refresh</button>
+          <div class="progress-wrap" id="upProgWrap">
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;">
+              <span id="upProgLabel">Uploading chunks...</span>
+              <span id="upSpeedLabel">0 MB/s</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="upProgFill"></div></div>
+          </div>
+          <button type="submit" class="btn-primary" id="submitBtn">Upload Fast &amp; Start Antigravity Edit</button>
+        </form>
+
+        <!-- CENTER COLUMN: LIVE STAGE MONITOR & FILMSTRIP -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">2. Live Studio Monitor</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-ghost" onclick="refreshAll()">Refresh</button>
+            </div>
+          </div>
+
+          <div class="stage-box" id="stageBox">
+            <small style="color:var(--muted)">Select or upload a job to watch live preview frames, draft video &amp; final 9:16 render.</small>
+          </div>
+
+          <div>
+            <div class="panel-head" style="margin-bottom:6px;">
+              <strong style="font-size:0.8rem;color:var(--muted);">Live Preview Frames</strong>
+              <small id="stageJobLabel" style="color:var(--cyan);font-size:0.75rem;">No job selected</small>
+            </div>
+            <div class="filmstrip" id="filmstrip"></div>
+          </div>
+
+          <div>
+            <strong style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:6px;">Live Engine Console</strong>
+            <div class="console" id="liveConsole">Waiting for job telemetry...</div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: REMOTE CONTROL, JOBS & LOCAL MEMORY -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">3. Remote Control &amp; Memory</h2>
+            <span class="pill pill-live">Token Saver</span>
+          </div>
+
+          <div class="sub-card">
+            <strong style="font-size:0.82rem;">Antigravity Phone Remote</strong>
+            <div style="display:flex;gap:6px;">
+              <input id="remoteCmdInput" placeholder="Instruct revision (e.g. zoom 3D phone more)..." />
+              <button class="btn-ghost btn-cyan" type="button" onclick="sendActiveCommand('revise')">Send</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-ghost" type="button" onclick="sendActiveCommand('open_hyperframes_app')">Open HyperFrames App</button>
+              <button class="btn-ghost" type="button" onclick="sendActiveCommand('start_player')">Live Player (:3003)</button>
+              <a class="btn-ghost btn-cyan" id="finalDownloadBtn" style="display:none;" download>Download Final MP4</a>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <div class="panel-head">
+              <strong style="font-size:0.82rem;">Recent Jobs</strong>
+              <small id="jobsCountLabel" style="color:var(--muted);font-size:0.72rem;">0</small>
+            </div>
+            <div id="jobsList" style="display:grid;gap:7px;max-height:240px;overflow:auto;"></div>
+          </div>
+
+          <div class="sub-card">
+            <div class="panel-head">
+              <strong style="font-size:0.82rem;">Local AI Editing Memory</strong>
+              <small style="color:var(--muted);font-size:0.7rem;">Auto-learned</small>
+            </div>
+            <div id="memoryChips" class="chip-row"></div>
+            <div style="display:flex;gap:6px;">
+              <input id="memKey" placeholder="Rule (e.g. hook_style)" style="max-width:120px;" />
+              <input id="memVal" placeholder="Fast < 1.5s meme hook + punchy SFX" />
+              <button class="btn-ghost" type="button" onclick="saveMemoryRule()">Save</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <div id="jobsList" style="display:grid;gap:10px;">Loading...</div>
     </section>
-  </div>
+
+    <!-- TAB 2: SOUND SFX & NCS MUSIC STUDIO BROWSER -->
+    <section id="view-audio" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Sound SFX &amp; NCS Music Browser</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="sfxSearch" placeholder="Search whoosh, impact, ncs, bass..." style="width:220px;" />
+            <select id="sfxKind" style="width:120px;">
+              <option value="">All Audio</option>
+              <option value="sfx">SFX Hits</option>
+              <option value="music">BGM Music</option>
+            </select>
+            <button class="btn-ghost btn-cyan" type="button" onclick="loadSfxCatalog()">Search</button>
+          </div>
+        </div>
+        <div id="sfxList" class="sfx-list">Loading audio catalog...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ENCRYPTED MOBILE-TO-LAPTOP API & TOKEN VAULT -->
+    <section id="view-vault" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Encrypted API &amp; Token Vault (ChaCha20-Poly1305)</h2>
+            <small style="color:var(--muted)">Keys are encrypted on your phone before transfer and stored encrypted in <code>workspaces/vault.enc.json</code>.</small>
+          </div>
+          <button class="btn-ghost btn-cyan" type="button" onclick="checkLiveVaultBalances()">Check Live Credits / Health</button>
+        </div>
+
+        <div class="sub-card">
+          <div class="row2">
+            <label>Pairing Secret (from laptop <code>.env</code>: <code>PD_FX_INTERNAL_SECRET</code>)
+              <input id="vaultPairingSecret" type="password" value="change-me-local-bridge-secret" />
+            </label>
+            <label>Server Transport Key Fingerprint
+              <input id="vaultFingerprint" readonly value="loading..." />
+            </label>
+          </div>
+        </div>
+
+        <div id="vaultCards" class="vault-grid">Loading providers...</div>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const uidEl = document.getElementById('userId');
-    const qUser = new URLSearchParams(location.search).get('userId');
-    if (qUser) uidEl.value = qUser;
-    else if (localStorage.getItem('pdfx_uid')) uidEl.value = localStorage.getItem('pdfx_uid');
+    // ---------- Minimal RFC 8439 SHA-256 + ChaCha20-Poly1305 AEAD in Pure JS (works on HTTP LAN & HTTPS) ----------
+    function sha256Bytes(msgBytes) {
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const bitLen = msgBytes.length * 8;
+      const paddedLen = Math.ceil((msgBytes.length + 9) / 64) * 64;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(msgBytes);
+      buf[msgBytes.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+      dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      const W = new Uint32Array(64);
+      for (let off = 0; off < paddedLen; off += 64) {
+        for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+          const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+          W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+        }
+        let [a,b,c,d,e,f,g,h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+        }
+        H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+      }
+      const out = new Uint8Array(32);
+      const ov = new DataView(out.buffer);
+      H.forEach((v, i) => ov.setUint32(i * 4, v, false));
+      return out;
+    }
 
-    async function loadBrand() {
-      const uid = uidEl.value.trim() || 'guest';
+    function chacha20Block(key32, counter, nonce12) {
+      const st = new Uint32Array(16);
+      const kv = new DataView(key32.buffer, key32.byteOffset, 32);
+      const nv = new DataView(nonce12.buffer, nonce12.byteOffset, 12);
+      st[0]=0x61707865; st[1]=0x3320646e; st[2]=0x79622d32; st[3]=0x6b206574;
+      for (let i=0;i<8;i++) st[4+i]=kv.getUint32(i*4, true);
+      st[12]=counter>>>0;
+      for (let i=0;i<3;i++) st[13+i]=nv.getUint32(i*4, true);
+      const x = new Uint32Array(st);
+      const rotl = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
+      const qr = (a,b,c,d) => {
+        x[a]=(x[a]+x[b])>>>0; x[d]=rotl(x[d]^x[a],16);
+        x[c]=(x[c]+x[d])>>>0; x[b]=rotl(x[b]^x[c],12);
+        x[a]=(x[a]+x[b])>>>0; x[d]=rotl(x[d]^x[a],8);
+        x[c]=(x[c]+x[d])>>>0; x[b]=rotl(x[b]^x[c],7);
+      };
+      for (let i=0;i<10;i++) {
+        qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15);
+        qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14);
+      }
+      const out = new Uint8Array(64);
+      const ov = new DataView(out.buffer);
+      for (let i=0;i<16;i++) ov.setUint32(i*4, (x[i]+st[i])>>>0, true);
+      return out;
+    }
+
+    function poly1305Tag(key32, macData) {
+      let r = 0n, s = 0n;
+      for (let i=15;i>=0;i--) r = (r << 8n) | BigInt(key32[i]);
+      r &= 0x0ffffffc0ffffffc0ffffffc0fffffffn;
+      for (let i=31;i>=16;i--) s = (s << 8n) | BigInt(key32[i]);
+      const p = (1n << 130n) - 5n;
+      let acc = 0n;
+      for (let off=0; off < macData.length; off += 16) {
+        const end = Math.min(off + 16, macData.length);
+        let n = 0n;
+        for (let i=end-1; i>=off; i--) n = (n << 8n) | BigInt(macData[i]);
+        n |= (1n << BigInt((end - off) * 8));
+        acc = ((acc + n) * r) % p;
+      }
+      acc = (acc + s) & ((1n << 128n) - 1n);
+      const tag = new Uint8Array(16);
+      for (let i=0;i<16;i++) { tag[i] = Number(acc & 0xffn); acc >>= 8n; }
+      return tag;
+    }
+
+    function encryptSecretForLaptop(pairingSecret, plaintext) {
+      const enc = new TextEncoder();
+      const key = sha256Bytes(enc.encode('pd-fx-mobile-transport-v1:' + pairingSecret));
+      const nonce = new Uint8Array(12);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(nonce);
+      else for (let i=0;i<12;i++) nonce[i] = Math.floor(Math.random() * 256);
+
+      const otk = chacha20Block(key, 0, nonce).slice(0, 32);
+      const pt = enc.encode(plaintext);
+      const ct = new Uint8Array(pt.length);
+      for (let i=0; i < pt.length; i += 64) {
+        const ks = chacha20Block(key, 1 + (i >>> 6), nonce);
+        for (let j=0; j<64 && i+j < pt.length; j++) ct[i+j] = pt[i+j] ^ ks[j];
+      }
+      const padCt = (16 - (ct.length % 16)) % 16;
+      const macInput = new Uint8Array(ct.length + padCt + 16);
+      macInput.set(ct, 0);
+      const dv = new DataView(macInput.buffer);
+      dv.setUint32(ct.length + padCt + 8, ct.length >>> 0, true);
+      const tag = poly1305Tag(otk, macInput);
+      const full = new Uint8Array(ct.length + 16);
+      full.set(ct, 0); full.set(tag, ct.length);
+      const toB64 = (arr) => btoa(String.fromCharCode(...arr));
+      return { nonce_b64: toB64(nonce), ciphertext_b64: toB64(full) };
+    }
+
+    // ---------- Studio State & Navigation ----------
+    let selectedJobId = null;
+    let activeSse = null;
+    let pinnedSfx = [];
+    let toastTimer = null;
+    function showToast(msg, kind = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + kind;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4200);
+    }
+    const uidInput = document.getElementById('userId');
+    const qUser = new URLSearchParams(location.search).get('userId');
+    if (qUser) uidInput.value = qUser;
+    else if (localStorage.getItem('pdfx_uid')) uidInput.value = localStorage.getItem('pdfx_uid');
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'audio') loadSfxCatalog();
+        if (btn.dataset.tab === 'vault') loadVaultStatus();
+      });
+    });
+
+    function attachSse(jobId) {
+      if (!jobId) return;
+      if (activeSse) activeSse.close();
+      activeSse = new EventSource('/api/jobs/' + encodeURIComponent(jobId) + '/events');
+      activeSse.onopen = () => { document.getElementById('sseStatus').textContent = 'SSE LIVE'; };
+      activeSse.onerror = () => { document.getElementById('sseStatus').textContent = 'RECONNECTING'; };
+      activeSse.onmessage = () => { loadJobs(); loadStageDetails(jobId); };
+    }
+
+    async function loadBrandAndMemory() {
+      const uid = uidInput.value.trim() || 'guest';
       localStorage.setItem('pdfx_uid', uid);
       try {
-        const r = await fetch('/api/users/' + encodeURIComponent(uid) + '/brand-kit');
-        if (!r.ok) return;
-        const k = await r.json();
-        if (k.shop_name) document.getElementById('shopName').value = k.shop_name;
-        if (k.phone) document.getElementById('phone').value = k.phone;
-        if (k.handle) document.getElementById('handle').value = k.handle;
-        if (k.address) document.getElementById('address').value = k.address;
+        const [br, mr] = await Promise.all([
+          fetch('/api/users/' + encodeURIComponent(uid) + '/brand-kit'),
+          fetch('/api/users/' + encodeURIComponent(uid) + '/memory'),
+        ]);
+        if (br.ok) {
+          const k = await br.json();
+          if (k.shop_name) document.getElementById('shopName').value = k.shop_name;
+          if (k.phone) document.getElementById('phone').value = k.phone;
+          if (k.handle) document.getElementById('handle').value = k.handle;
+          if (k.address) document.getElementById('address').value = k.address;
+        }
+        if (mr.ok) {
+          const m = await mr.json();
+          const chips = (m.preferences || []).map((p) => `<span class="chip"><strong>${p.k}:</strong> ${p.v}</span>`).join('')
+            + (m.recent_lessons || []).map((l) => `<span class="chip">${l.note}</span>`).join('');
+          document.getElementById('memoryChips').innerHTML = chips || '<small style="color:var(--muted)">Preferences learn automatically as you edit.</small>';
+        }
       } catch {}
     }
 
+    async function saveMemoryRule() {
+      const uid = uidInput.value.trim() || 'guest';
+      const key = document.getElementById('memKey').value.trim() || 'style_pref';
+      const value = document.getElementById('memVal').value.trim();
+      if (!value) return;
+      await fetch('/api/users/' + encodeURIComponent(uid) + '/memory', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, value })
+      });
+      document.getElementById('memKey').value = '';
+      document.getElementById('memVal').value = '';
+      loadBrandAndMemory();
+    }
+
+    function renderPinnedSfx() {
+      const el = document.getElementById('pinnedSfxRow');
+      el.innerHTML = pinnedSfx.map((s, idx) =>
+        `<span class="chip">${s.kind}: ${s.name} <a href="#" onclick="pinnedSfx.splice(${idx},1);renderPinnedSfx();return false;" style="color:#ff858d;">✕</a></span>`
+      ).join('');
+    }
+
     async function loadJobs() {
-      const uid = uidEl.value.trim();
+      const uid = uidInput.value.trim();
       const r = await fetch('/api/jobs' + (uid ? '?userId=' + encodeURIComponent(uid) : ''));
       const d = await r.json();
-      const el = document.getElementById('jobsList');
-      if (!d.jobs || !d.jobs.length) {
-        el.innerHTML = '<small style="color:var(--muted)">No jobs yet.</small>';
-        return;
+      const jobs = d.jobs || [];
+      document.getElementById('jobsCountLabel').textContent = jobs.length;
+      if (!selectedJobId && jobs.length > 0) {
+        selectedJobId = jobs[0].job_id;
+        attachSse(selectedJobId);
       }
-      el.innerHTML = d.jobs.map((j) => {
+      document.getElementById('jobsList').innerHTML = jobs.slice(0, 12).map((j) => {
         const done = j.status === 'completed' && j.output_video_path;
-        return `<div class="job">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <strong>${j.job_id}</strong>
-            <span class="pill ${done ? 'pill-done' : ''}">${j.status}</span>
+        const live = ['editing', 'rendering', 'normalizing', 'queued', 'ready_for_agent'].includes(j.status);
+        const sel = j.job_id === selectedJobId;
+        return `<div class="job-row ${sel ? 'selected' : ''}" onclick="selectJob('${j.job_id}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:0.8rem;">${j.job_id}</strong>
+            <span class="pill ${done ? 'pill-done' : (live ? 'pill-live' : '')}">${j.status}</span>
           </div>
-          <small style="color:var(--muted)">${j.status_message || ''}</small>
-          ${done ? `<video controls playsinline src="/api/jobs/${encodeURIComponent(j.job_id)}/download"></video>
-            <a class="btn2" href="/api/jobs/${encodeURIComponent(j.job_id)}/download" download>Download Final Reel MP4</a>` : ''}
+          <small style="color:var(--muted);font-size:0.72rem;">${j.status_message || ''}</small>
+        </div>`;
+      }).join('') || '<small style="color:var(--muted)">No jobs yet.</small>';
+
+      if (selectedJobId) loadStageDetails(selectedJobId);
+    }
+
+    function selectJob(jobId) {
+      selectedJobId = jobId;
+      attachSse(jobId);
+      loadJobs();
+    }
+
+    async function loadStageDetails(jobId) {
+      document.getElementById('stageJobLabel').textContent = jobId;
+      const [jr, pr] = await Promise.all([
+        fetch('/api/jobs/' + encodeURIComponent(jobId)),
+        fetch('/api/jobs/' + encodeURIComponent(jobId) + '/previews'),
+      ]);
+      if (!jr.ok) return;
+      const jd = await jr.json();
+      const job = jd.job;
+      const pd = pr.ok ? await pr.json() : { previews: [], logs: [] };
+      const imgs = (pd.previews || []).filter((x) => x.kind === 'image');
+      const vids = (pd.previews || []).filter((x) => x.kind === 'video');
+
+      const stage = document.getElementById('stageBox');
+      const dlBtn = document.getElementById('finalDownloadBtn');
+      if (job.status === 'completed' && job.output_video_path) {
+        const url = '/api/jobs/' + encodeURIComponent(jobId) + '/download';
+        stage.innerHTML = `<video controls playsinline src="${url}"></video>`;
+        dlBtn.href = url;
+        dlBtn.style.display = 'inline-flex';
+      } else if (vids.length > 0) {
+        stage.innerHTML = `<video controls playsinline src="${vids[0].url}"></video><small style="color:var(--cyan)">Streaming live editing draft...</small>`;
+        dlBtn.style.display = 'none';
+      } else {
+        stage.innerHTML = `<div style="text-align:center;padding:20px;"><span class="pill pill-live">${job.status}</span><p style="color:var(--muted);font-size:0.86rem;">${job.status_message || 'Preparing assets...'}</p></div>`;
+        dlBtn.style.display = 'none';
+      }
+
+      document.getElementById('filmstrip').innerHTML = imgs.map((i) => `<img src="${i.url}" alt="frame" />`).join('')
+        || '<small style="color:var(--muted);font-size:0.75rem;">Snapshots appear live as Antigravity builds scenes.</small>';
+      document.getElementById('liveConsole').textContent = (pd.logs || []).map((l) => `[${l.created_at.slice(11,19)}] ${l.message}`).join('\n') || 'Waiting for logs...';
+    }
+
+    async function sendActiveCommand(action) {
+      if (!selectedJobId) return showToast('Select a job first.', 'err');
+      const text = action === 'revise' ? document.getElementById('remoteCmdInput').value.trim() : null;
+      if (action === 'revise' && !text) return showToast('Enter an edit instruction first.', 'err');
+      const r = await fetch('/api/jobs/' + encodeURIComponent(selectedJobId) + '/command', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, text })
+      });
+      const d = await r.json();
+      if (!r.ok) return showToast(d.error || 'Command failed', 'err');
+      if (action === 'revise') {
+        document.getElementById('remoteCmdInput').value = '';
+        showToast('Remote edit sent to Antigravity!', 'ok');
+      }
+      if (action === 'start_player' && d.player_url) {
+        window.open(d.player_url, '_blank');
+        showToast('Started live player at ' + d.player_url, 'ok');
+      }
+      if (action === 'open_hyperframes_app') {
+        showToast(d.ok ? (d.message || 'Opened in HyperFrames Desktop App!') : (d.stderr || d.message || 'Could not open HyperFrames App'), d.ok ? 'ok' : 'err');
+      }
+      loadJobs();
+    }
+
+    // ---------- Parallel Multi-File Fast Uploader ----------
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const wrap = document.getElementById('upProgWrap');
+      const fill = document.getElementById('upProgFill');
+      const label = document.getElementById('upProgLabel');
+      const spd = document.getElementById('upSpeedLabel');
+      btn.disabled = true;
+      wrap.style.display = 'grid';
+      fill.style.width = '5%';
+
+      try {
+        const initRes = await fetch('/api/jobs/init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: uidInput.value.trim(),
+            shopName: document.getElementById('shopName').value,
+            phone: document.getElementById('phone').value,
+            handle: document.getElementById('handle').value,
+            address: document.getElementById('address').value,
+            prompt: document.getElementById('prompt').value,
+            aspectRatio: document.getElementById('aspectRatio').value,
+            stylePack: document.getElementById('stylePack').value,
+            selectedSfx: pinnedSfx.map((s) => ({ path: s.path, kind: s.kind }))
+          })
+        });
+        const initData = await initRes.json();
+        if (!initRes.ok) throw new Error(initData.error || 'Init failed');
+        const jobId = initData.job.job_id;
+        selectedJobId = jobId;
+        attachSse(jobId);
+
+        const queueFiles = [];
+        const map = [['main','f_main'],['meme','f_meme'],['shop_images','f_shop'],['models','f_models'],['logo','f_logo'],['references','f_refs']];
+        for (const [slot, id] of map) {
+          const inputEl = document.getElementById(id);
+          const files = (inputEl && inputEl.files) ? inputEl.files : [];
+          for (const f of files) queueFiles.push({ slot, file: f });
+        }
+
+        const totalBytes = queueFiles.reduce((a, b) => a + b.file.size, 0) || 1;
+        let uploadedBytes = 0;
+        const startTs = performance.now();
+
+        // Upload up to 3 files concurrently for maximum LAN / Wi-Fi speed
+        const uploadOne = (item) => new Promise((resolve, reject) => {
+          const fd = new FormData();
+          fd.append(item.slot, item.file, item.file.name);
+          const xhr = new XMLHttpRequest();
+          let lastLoaded = 0;
+          xhr.open('POST', '/api/jobs/' + encodeURIComponent(jobId) + '/assets');
+          xhr.upload.onprogress = (ev) => {
+            if (!ev.lengthComputable) return;
+            uploadedBytes += (ev.loaded - lastLoaded);
+            lastLoaded = ev.loaded;
+            const pct = Math.min(96, Math.round((uploadedBytes / totalBytes) * 100));
+            const mbps = (uploadedBytes / (1024 * 1024)) / Math.max(0.1, (performance.now() - startTs) / 1000);
+            fill.style.width = pct + '%';
+            label.textContent = `Uploading ${queueFiles.length} file(s)... ${pct}%`;
+            spd.textContent = `${mbps.toFixed(1)} MB/s`;
+          };
+          xhr.onload = () => xhr.status < 300 ? resolve() : reject(new Error(xhr.responseText));
+          xhr.onerror = () => reject(new Error('Network upload error'));
+          xhr.send(fd);
+        });
+
+        for (let i = 0; i < queueFiles.length; i += 3) {
+          await Promise.all(queueFiles.slice(i, i + 3).map(uploadOne));
+        }
+
+        fill.style.width = '100%';
+        label.textContent = 'Starting HDR->SDR Normalizer + Antigravity...';
+        await fetch('/api/jobs/' + encodeURIComponent(jobId) + '/start', { method: 'POST' });
+
+        e.target.reset();
+        pinnedSfx = [];
+        renderPinnedSfx();
+        loadBrandAndMemory();
+        loadJobs();
+      } catch (err) {
+        showToast('Upload error: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        setTimeout(() => { wrap.style.display = 'none'; }, 1200);
+      }
+    });
+
+    // ---------- SFX Browser ----------
+    async function loadSfxCatalog() {
+      const q = document.getElementById('sfxSearch').value.trim();
+      const kind = document.getElementById('sfxKind').value;
+      const r = await fetch(`/api/sfx?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}&limit=60`);
+      const d = await r.json();
+      const items = d.items || [];
+      document.getElementById('sfxList').innerHTML = items.map((it) => {
+        const safeJson = JSON.stringify({ name: it.name, kind: it.kind, path: it.path }).replace(/"/g, '&quot;');
+        return `<div class="sfx-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:0.82rem;">${it.name}</strong>
+            <span class="pill">${it.category}</span>
+          </div>
+          <audio controls preload="none" src="/api/sfx/file/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.name)}" style="width:100%;height:34px;"></audio>
+          <button class="btn-ghost btn-cyan" type="button" onclick="pinnedSfx.push(JSON.parse(this.dataset.item));renderPinnedSfx();" data-item="${safeJson}">+ Pin to Next Reel</button>
+        </div>`;
+      }).join('') || '<small style="color:var(--muted)">No matching audio files.</small>';
+    }
+
+    // ---------- Encrypted API Vault ----------
+    function renderVault(data) {
+      if (data.key_fingerprint) document.getElementById('vaultFingerprint').value = data.key_fingerprint;
+      const list = data.providers || [];
+      document.getElementById('vaultCards').innerHTML = list.map((p) => {
+        const cls = p.live_status === 'active' || p.live_status === 'configured' ? 'pill-done'
+          : (p.live_status === 'low_credits' || p.live_status === 'quota_low' ? 'pill-warn' : 'pill-err');
+        return `<div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:0.88rem;">${p.label}</strong>
+            <span class="pill ${cls}">${p.live_status}</span>
+          </div>
+          <small style="color:var(--muted);">Current: <code>${p.masked_preview}</code> ${p.balance_or_quota ? '· <strong>' + p.balance_or_quota + '</strong>' : ''}</small>
+          <div style="display:flex;gap:6px;">
+            <input id="tok_${p.id}" type="password" placeholder="Paste new ${p.env_var}..." />
+            <button class="btn-ghost btn-cyan" type="button" onclick="rotateEncryptedKey('${p.id}')">Encrypt &amp; Save</button>
+          </div>
         </div>`;
       }).join('');
     }
 
-    document.getElementById('jobForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const btn = document.getElementById('btn');
-      const bar = document.getElementById('bar');
-      const fill = document.getElementById('fill');
-      btn.disabled = true;
-      bar.style.display = 'block';
-      fill.style.width = '5%';
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/jobs');
-      xhr.upload.onprogress = (ev) => {
-        if (ev.lengthComputable) fill.style.width = Math.round((ev.loaded / ev.total) * 100) + '%';
-      };
-      xhr.onload = () => {
-        btn.disabled = false;
-        bar.style.display = 'none';
-        e.target.reset();
-        loadBrand();
-        loadJobs();
-      };
-      xhr.onerror = () => {
-        btn.disabled = false;
-        bar.style.display = 'none';
-        alert('Upload error');
-      };
-      xhr.send(fd);
-    });
+    async function loadVaultStatus() {
+      const r = await fetch('/api/settings/vault');
+      if (r.ok) renderVault(await r.json());
+    }
 
-    uidEl.addEventListener('change', () => { loadBrand(); loadJobs(); });
-    document.getElementById('refreshBtn').addEventListener('click', loadJobs);
-    loadBrand();
-    loadJobs();
-    setInterval(loadJobs, 5000);
+    async function checkLiveVaultBalances() {
+      const r = await fetch('/api/settings/vault/check', { method: 'POST' });
+      if (r.ok) renderVault(await r.json());
+    }
+
+    async function rotateEncryptedKey(providerId) {
+      const secret = document.getElementById('vaultPairingSecret').value;
+      const val = document.getElementById('tok_' + providerId).value.trim();
+      if (!val) return showToast('Paste a token first.', 'err');
+      const enc = encryptSecretForLaptop(secret, val);
+      const r = await fetch('/api/settings/vault/rotate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider_id: providerId, nonce_b64: enc.nonce_b64, ciphertext_b64: enc.ciphertext_b64 })
+      });
+      const d = await r.json();
+      if (!r.ok) return showToast(d.error || 'Encryption/Rotation failed', 'err');
+      document.getElementById('tok_' + providerId).value = '';
+      showToast('Encrypted & saved ' + providerId + ' key!', 'ok');
+      checkLiveVaultBalances();
+    }
+
+    function refreshAll() { loadBrandAndMemory(); loadJobs(); }
+    uidInput.addEventListener('change', refreshAll);
+    refreshAll();
+    setInterval(loadJobs, 8000);
   </script>
 </body>
 </html>

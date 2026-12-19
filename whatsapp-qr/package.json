@@ -4,7 +4,7 @@
   "description": "Lightweight WhatsApp QR sidecar for PD-FX shop laptop mode (signs all payloads to Rust pd-fx core via HMAC-SHA256)",
   "type": "module",
   "scripts": {
-    "start": "node bridge.mjs"
+    "start": "node --env-file-if-exists=../.env bridge.mjs"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^6.7.16",

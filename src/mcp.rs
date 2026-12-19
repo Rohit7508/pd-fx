@@ -6,7 +6,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 use crate::config::AppConfig;
 use crate::db::{BrandKit, Database};
-use crate::media::probe_media;
+use crate::media::{probe_media, recommended_render_profile};
 use crate::sfx::search_sfx_library;
 use crate::workspaces::ensure_job_workspace;
 
@@ -208,6 +208,43 @@ pub fn mcp_tool_definitions() -> Value {
                 },
                 "required": ["jobId", "outputVideoPath"]
             }
+        },
+        {
+            "name": "publish_live_preview",
+            "description": "Stream a live preview frame (PNG/JPG) or draft clip (MP4) + progress note to connected phones in real time while editing.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "jobId": { "type": "string" },
+                    "previewImagePath": { "type": "string", "description": "Optional snapshot frame PNG/JPG to show in mobile preview strip" },
+                    "previewVideoPath": { "type": "string", "description": "Optional draft preview MP4 to stream live on phone" },
+                    "progressPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+                    "statusMessage": { "type": "string" }
+                },
+                "required": ["jobId"]
+            }
+        },
+        {
+            "name": "get_user_memory",
+            "description": "Read compact learned user editing preferences and recent edit lessons (saves tokens).",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "userId": { "type": "string" } },
+                "required": ["userId"]
+            }
+        },
+        {
+            "name": "save_user_memory",
+            "description": "Save a learned editing preference or style rule for a user (e.g. pacing, captions, color, music).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string" },
+                    "key": { "type": "string" },
+                    "value": { "type": "string" }
+                },
+                "required": ["userId", "key", "value"]
+            }
         }
     ])
 }
@@ -245,17 +282,51 @@ async fn dispatch_tool_call(config: &AppConfig, db: &Database, name: &str, args:
                         "jobRoot": p.job_root,
                         "inputRoot": p.input_root,
                         "normalizedDir": p.normalized_dir,
+                        "previewsDir": p.previews_dir,
                         "projectDir": p.project_dir,
                         "outputDir": p.output_dir,
                     })).unwrap_or(Value::Null);
+                    let compact_assets: Vec<Value> = detail.assets.iter().map(|a| {
+                        let p: Value = a.media_info_json.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+                        json!({
+                            "slot": a.slot,
+                            "name": a.original_name,
+                            "path": a.normalized_path.as_deref().unwrap_or(&a.raw_path),
+                            "dur": p.get("duration_sec").cloned().unwrap_or(Value::Null),
+                            "w": p.get("width").cloned().unwrap_or(Value::Null),
+                            "h": p.get("height").cloned().unwrap_or(Value::Null),
+                        })
+                    }).collect();
+                    let selected_sfx = db.list_job_sfx(&detail.job.job_id).unwrap_or_default();
+                    let user_memory = db.get_compact_user_memory(&detail.job.user_id).unwrap_or(Value::Null);
+                    let recommended_render = recommended_render_profile().await;
                     wrap_ok(json!({
                         "job": detail.job,
                         "brandKit": detail.brand_kit,
-                        "assets": detail.assets,
+                        "assets": compact_assets,
+                        "selected_sfx": selected_sfx,
+                        "recommended_render": recommended_render,
+                        "user_memory": user_memory,
                         "paths": paths
                     }))
                 }
                 Ok(None) => wrap_err(format!("job not found: {job_id}")),
+                Err(e) => wrap_err(e.to_string()),
+            }
+        }
+        "get_user_memory" => {
+            let uid = args.get("userId").and_then(|v| v.as_str()).unwrap_or("guest");
+            match db.get_compact_user_memory(uid) {
+                Ok(mem) => wrap_ok(mem),
+                Err(e) => wrap_err(e.to_string()),
+            }
+        }
+        "save_user_memory" => {
+            let uid = args.get("userId").and_then(|v| v.as_str()).unwrap_or("guest");
+            let k = args.get("key").and_then(|v| v.as_str()).unwrap_or("style");
+            let v = args.get("value").and_then(|v| v.as_str()).unwrap_or("");
+            match db.upsert_user_memory(uid, k, v) {
+                Ok(()) => wrap_ok(json!({ "ok": true, "userId": uid, "key": k })),
                 Err(e) => wrap_err(e.to_string()),
             }
         }
@@ -264,9 +335,62 @@ async fn dispatch_tool_call(config: &AppConfig, db: &Database, name: &str, args:
             let status = args.get("status").and_then(|v| v.as_str()).unwrap_or("editing");
             let msg = args.get("statusMessage").and_then(|v| v.as_str());
             match db.update_job_status(job_id, status, msg, None, None) {
-                Ok(job) => wrap_ok(json!({ "ok": true, "job": job })),
+                Ok(job) => {
+                    notify_live_server(config, job_id, json!({ "status": job.status, "status_message": job.status_message })).await;
+                    wrap_ok(json!({ "ok": true, "job": job }))
+                }
                 Err(e) => wrap_err(e.to_string()),
             }
+        }
+        "publish_live_preview" => {
+            let job_id = args.get("jobId").and_then(|v| v.as_str()).unwrap_or("");
+            let job = match db.get_job(job_id) {
+                Ok(Some(j)) => j,
+                Ok(None) => return wrap_err(format!("job not found: {job_id}")),
+                Err(e) => return wrap_err(e.to_string()),
+            };
+            let jp = match ensure_job_workspace(&config.workspaces_dir, &job.user_id, &job.job_id) {
+                Ok(p) => p,
+                Err(e) => return wrap_err(e.to_string()),
+            };
+
+            let stamp = chrono::Utc::now().timestamp_millis();
+            let mut preview_urls: Vec<String> = Vec::new();
+            for field in ["previewImagePath", "previewVideoPath"] {
+                if let Some(src_str) = args.get(field).and_then(|v| v.as_str()) {
+                    let src = Path::new(src_str);
+                    if src.exists() {
+                        let safe_name = crate::security::sanitize_filename(
+                            src.file_name().and_then(|s| s.to_str()).unwrap_or("preview.png"),
+                            "preview.png",
+                        );
+                        let dest_name = format!("{stamp}_{safe_name}");
+                        let dest = jp.previews_dir.join(&dest_name);
+                        if std::fs::copy(src, &dest).is_ok() {
+                            preview_urls.push(format!("/api/jobs/{job_id}/previews/{dest_name}"));
+                        }
+                    }
+                }
+            }
+
+            let progress = args.get("progressPercent").and_then(|v| v.as_u64());
+            let status_msg = args.get("statusMessage").and_then(|v| v.as_str());
+            if let Some(m) = status_msg {
+                let _ = db.update_job_status(job_id, "editing", Some(m), None, None);
+            }
+            notify_live_server(
+                config,
+                job_id,
+                json!({
+                    "kind": "preview",
+                    "progress_percent": progress,
+                    "status_message": status_msg,
+                    "preview_urls": preview_urls
+                }),
+            )
+            .await;
+
+            wrap_ok(json!({ "ok": true, "jobId": job_id, "previewUrls": preview_urls, "progressPercent": progress }))
         }
         "search_sfx_library" => {
             let q = args.get("query").and_then(|v| v.as_str());
@@ -340,17 +464,9 @@ async fn dispatch_tool_call(config: &AppConfig, db: &Database, name: &str, args:
                 Ok(u) => u,
                 Err(e) => return wrap_err(e.to_string()),
             };
-            // Ping live `pd-fx serve` daemon if running so WhatsApp QR / Cloud pushes immediately
-            let client = reqwest::Client::new();
-            let notify_url = format!("http://127.0.0.1:{}/api/internal/delivered/{}", config.port, job_id);
-            let body = json!({ "summaryNote": note });
-            let sig = crate::security::sign_internal_payload(&config.internal_secret, body.to_string().as_bytes());
-            let _ = client
-                .post(notify_url)
-                .header("x-pd-fx-signature", sig)
-                .json(&body)
-                .send()
-                .await;
+            let _ = db.record_edit_history(&updated.user_id, job_id, &format!("Completed: {note}"));
+            // Ping live `pd-fx serve` daemon if running so WhatsApp QR / Cloud / SSE push immediately
+            notify_internal(config, &format!("/api/internal/delivered/{job_id}"), json!({ "summaryNote": note })).await;
 
             wrap_ok(json!({
                 "ok": true,
@@ -361,4 +477,22 @@ async fn dispatch_tool_call(config: &AppConfig, db: &Database, name: &str, args:
         }
         other => wrap_err(format!("unknown tool: {other}")),
     }
+}
+
+async fn notify_live_server(config: &AppConfig, job_id: &str, payload: Value) {
+    notify_internal(config, &format!("/api/internal/preview/{job_id}"), payload).await;
+}
+
+async fn notify_internal(config: &AppConfig, path_suffix: &str, payload: Value) {
+    let client = reqwest::Client::new();
+    let url = format!("http://127.0.0.1:{}{}", config.port, path_suffix);
+    let raw = payload.to_string().into_bytes();
+    let sig = crate::security::sign_internal_payload(&config.internal_secret, &raw);
+    let _ = client
+        .post(url)
+        .header("Content-Type", "application/json")
+        .header("x-pd-fx-signature", sig)
+        .body(raw)
+        .send()
+        .await;
 }

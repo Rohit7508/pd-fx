@@ -61,7 +61,14 @@ async fn main() -> anyhow::Result<()> {
                 .with_env_filter(EnvFilter::from_default_env().add_directive("pd_fx=info".parse()?))
                 .init();
 
-            let coordinator = JobCoordinator::new(config.clone(), db);
+            let coordinator = JobCoordinator::new(config.clone(), db.clone());
+            // Recover any jobs interrupted in normalizing/queued across restarts
+            if let Ok(stuck) = db.list_jobs(None, Some(&["normalizing", "queued"]), 25) {
+                for j in stuck {
+                    tracing::info!("Resuming interrupted job {}", j.job_id);
+                    coordinator.spawn_process_job(j.job_id);
+                }
+            }
             let app = build_router(config.clone(), coordinator);
             let addr: SocketAddr = format!("{}:{}", config.host, config.port).parse()?;
             tracing::info!("pd-fx server listening on http://{addr}");

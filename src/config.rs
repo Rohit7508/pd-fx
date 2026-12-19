@@ -73,8 +73,10 @@ impl AppConfig {
                 .unwrap_or(1)
                 .max(1),
             antigravity_auto_trigger: env_bool("PD_FX_ANTIGRAVITY_AUTO_TRIGGER", true),
-            antigravity_ls_address: env_opt("PD_FX_ANTIGRAVITY_LS_ADDRESS"),
-            antigravity_csrf_token: env_opt("PD_FX_ANTIGRAVITY_CSRF_TOKEN"),
+            antigravity_ls_address: env_opt("PD_FX_ANTIGRAVITY_LS_ADDRESS")
+                .or_else(|| env_opt("ANTIGRAVITY_LS_ADDRESS")),
+            antigravity_csrf_token: env_opt("PD_FX_ANTIGRAVITY_CSRF_TOKEN")
+                .or_else(|| env_opt("ANTIGRAVITY_CSRF_TOKEN")),
             antigravity_model: env_str("PD_FX_ANTIGRAVITY_MODEL", "pro"),
             wa_qr_enabled: env_bool("PD_FX_WA_QR_ENABLED", true),
             wa_qr_bridge_url: env_str("PD_FX_WA_QR_BRIDGE_URL", "http://127.0.0.1:3081")

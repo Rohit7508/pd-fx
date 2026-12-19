@@ -1,16 +1,19 @@
 use std::collections::HashMap;
+use std::convert::Infallible;
 use std::path::Path;
 use std::sync::Arc;
 
 use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
+use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use futures_util::stream::Stream;
 use serde::Deserialize;
 use serde_json::json;
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncWriteExt, BufWriter};
 use tower_http::cors::CorsLayer;
 
 use crate::config::AppConfig;
@@ -21,6 +24,7 @@ use crate::security::{
     RateLimiter,
 };
 use crate::sfx::search_sfx_library;
+use crate::vault::EncryptedVault;
 use crate::whatsapp_cloud::handle_cloud_webhook;
 use crate::workspaces::{ensure_job_workspace, normalize_slot, user_brand_logo_dir};
 
@@ -29,26 +33,44 @@ const PWA_HTML: &str = include_str!("pwa.html");
 #[derive(Clone)]
 pub struct AppState {
     pub coordinator: JobCoordinator,
+    pub vault: Arc<EncryptedVault>,
     pub rate_limiter: Arc<RateLimiter>,
 }
 
 pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
     let limit_bytes = config.max_upload_bytes.max(10 * 1024 * 1024);
+    let vault = EncryptedVault::open(&config.workspaces_dir, &config.internal_secret)
+        .expect("encrypted vault init");
     let state = AppState {
         coordinator,
+        vault: Arc::new(vault),
         rate_limiter: Arc::new(RateLimiter::new(config.rate_limit_per_min)),
     };
 
     Router::new()
         .route("/", get(serve_pwa))
+        .route("/favicon.ico", get(serve_favicon))
         .route("/manifest.webmanifest", get(serve_manifest))
         .route("/health", get(health_handler))
         .route("/api/sfx", get(sfx_handler))
+        .route("/api/sfx/file/{kind}/{name}", get(sfx_file_handler))
+        .route("/api/settings/vault", get(vault_status_handler))
+        .route("/api/settings/vault/check", post(vault_check_handler))
+        .route("/api/settings/vault/rotate", post(vault_rotate_handler))
         .route("/api/users/{user_id}/brand-kit", get(get_brand_kit_handler).post(save_brand_kit_handler))
+        .route("/api/users/{user_id}/memory", get(get_user_memory_handler).post(save_user_memory_handler))
         .route("/api/jobs", get(list_jobs_handler).post(create_job_handler))
+        .route("/api/jobs/init", post(init_job_fast_handler))
+        .route("/api/jobs/{job_id}/assets", post(upload_job_asset_fast_handler))
+        .route("/api/jobs/{job_id}/start", post(start_job_fast_handler))
         .route("/api/jobs/{job_id}", get(get_job_handler))
+        .route("/api/jobs/{job_id}/events", get(job_events_sse_handler))
+        .route("/api/jobs/{job_id}/previews", get(list_previews_handler))
+        .route("/api/jobs/{job_id}/previews/{filename}", get(serve_preview_file_handler))
+        .route("/api/jobs/{job_id}/command", post(remote_command_handler))
         .route("/api/jobs/{job_id}/download", get(download_job_handler))
         .route("/api/internal/whatsapp-qr/ingest", post(qr_bridge_ingest_handler))
+        .route("/api/internal/preview/{job_id}", post(internal_preview_handler))
         .route("/api/internal/delivered/{job_id}", post(internal_delivered_handler))
         .route("/webhooks/whatsapp", get(wa_cloud_verify_handler).post(wa_cloud_webhook_handler))
         .layer(DefaultBodyLimit::max(limit_bytes))
@@ -103,6 +125,13 @@ fn check_internal_sig(state: &AppState, headers: &HeaderMap, body: &[u8]) -> Res
 
 async fn serve_pwa() -> Html<&'static str> {
     Html(PWA_HTML)
+}
+
+async fn serve_favicon() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#e50914"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="900" font-size="28">PD</text></svg>"##,
+    )
 }
 
 async fn serve_manifest() -> impl IntoResponse {
@@ -270,9 +299,10 @@ async fn create_job_handler(
             let safe_name = sanitize_filename(&fname, "upload.bin");
             let slot = normalize_slot(&name);
             let temp_path = tmp_root.join(format!("{}_{}", uuid::Uuid::new_v4().simple(), safe_name));
-            let mut file = tokio::fs::File::create(&temp_path)
+            let file = tokio::fs::File::create(&temp_path)
                 .await
                 .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+            let mut writer = BufWriter::with_capacity(1024 * 1024, file);
 
             let mut magic_buf: Vec<u8> = Vec::with_capacity(64);
             while let Ok(Some(chunk)) = field.chunk().await {
@@ -280,11 +310,12 @@ async fn create_job_handler(
                     let take = (64 - magic_buf.len()).min(chunk.len());
                     magic_buf.extend_from_slice(&chunk[..take]);
                 }
-                file.write_all(&chunk)
+                writer
+                    .write_all(&chunk)
                     .await
                     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
             }
-            let _ = file.flush().await;
+            let _ = writer.flush().await;
 
             if !magic_buf.is_empty()
                 && let Err(reason) = validate_media_magic(&magic_buf, &safe_name)
@@ -535,9 +566,167 @@ async fn internal_delivered_handler(
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     check_internal_sig(&state, &headers, &body)?;
     if let Ok(Some(job)) = state.coordinator.db.get_job(&job_id) {
+        state.coordinator.emit_event(
+            &job_id,
+            "completed",
+            json!({ "status": job.status, "status_message": job.status_message, "output_video_path": job.output_video_path }),
+        );
         state.coordinator.notify_delivery(&job).await;
     }
     Ok(Json(json!({ "ok": true, "job_id": job_id })))
+}
+
+async fn internal_preview_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+    body: axum::body::Bytes,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    check_internal_sig(&state, &headers, &body)?;
+    let val: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+    state.coordinator.emit_event(&job_id, "preview", val);
+    Ok(Json(json!({ "ok": true, "job_id": job_id })))
+}
+
+async fn job_events_sse_handler(
+    State(state): State<AppState>,
+    AxumPath(job_id): AxumPath<String>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let rx = state.coordinator.events_tx.subscribe();
+    let stream = futures_util::stream::unfold((rx, job_id), |(mut rx, target_id)| async move {
+        loop {
+            match rx.recv().await {
+                Ok(msg) => {
+                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&msg)
+                        && val.get("job_id").and_then(|v| v.as_str()) == Some(target_id.as_str())
+                    {
+                        return Some((Ok(Event::default().data(msg)), (rx, target_id)));
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(_) => return None,
+            }
+        }
+    });
+    Sse::new(stream).keep_alive(KeepAlive::default())
+}
+
+async fn list_previews_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let job = state
+        .coordinator
+        .db
+        .get_job(&job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (StatusCode::NOT_FOUND, Json(json!({ "error": "job not found" }))))?;
+    let jp = ensure_job_workspace(&state.coordinator.config.workspaces_dir, &job.user_id, &job.job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    let mut files: Vec<serde_json::Value> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&jp.previews_dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+                let kind = if ext == "mp4" || ext == "webm" { "video" } else { "image" };
+                files.push(json!({
+                    "name": name,
+                    "kind": kind,
+                    "url": format!("/api/jobs/{}/previews/{}", job.job_id, name)
+                }));
+            }
+        }
+    }
+    files.sort_by(|a, b| b["name"].as_str().cmp(&a["name"].as_str()));
+    let logs = state.coordinator.db.list_job_logs(&job.job_id, 25).unwrap_or_default();
+    Ok(Json(json!({ "job_id": job.job_id, "previews": files, "logs": logs })))
+}
+
+async fn serve_preview_file_handler(
+    State(state): State<AppState>,
+    AxumPath((job_id, filename)): AxumPath<(String, String)>,
+) -> Result<Response, (StatusCode, Json<serde_json::Value>)> {
+    let safe_name = sanitize_filename(&filename, "missing.bin");
+    if safe_name != filename {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid preview filename" }))));
+    }
+    let job = state
+        .coordinator
+        .db
+        .get_job(&job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (StatusCode::NOT_FOUND, Json(json!({ "error": "job not found" }))))?;
+    let jp = ensure_job_workspace(&state.coordinator.config.workspaces_dir, &job.user_id, &job.job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    let target = jp.previews_dir.join(&safe_name);
+    let bytes = tokio::fs::read(&target)
+        .await
+        .map_err(|_| (StatusCode::NOT_FOUND, Json(json!({ "error": "preview file not found" }))))?;
+    let ct = if safe_name.ends_with(".mp4") {
+        "video/mp4"
+    } else if safe_name.ends_with(".png") {
+        "image/png"
+    } else {
+        "image/jpeg"
+    };
+    Ok(Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, ct)
+        .body(Body::from(bytes))
+        .unwrap())
+}
+
+#[derive(Deserialize)]
+struct RemoteCommandBody {
+    action: String, // "revise" | "open_hyperframes_app" | "start_player"
+    text: Option<String>,
+    port: Option<u16>,
+}
+
+async fn remote_command_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+    Json(body): Json<RemoteCommandBody>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    match body.action.as_str() {
+        "revise" => {
+            let cmd = body.text.unwrap_or_default().trim().to_string();
+            if cmd.is_empty() {
+                return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "command text is required" }))));
+            }
+            let res = state
+                .coordinator
+                .trigger_antigravity_revision(&job_id, &cmd)
+                .await
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+            Ok(Json(json!({ "ok": true, "result": res })))
+        }
+        "open_hyperframes_app" => {
+            let res = state
+                .coordinator
+                .open_in_hyperframes_app(&job_id)
+                .await
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+            Ok(Json(res))
+        }
+        "start_player" => {
+            let res = state
+                .coordinator
+                .start_hyperframes_player(&job_id, body.port.unwrap_or(3003))
+                .await
+                .map_err(|e| (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() }))))?;
+            Ok(Json(res))
+        }
+        other => Err((StatusCode::BAD_REQUEST, Json(json!({ "error": format!("unknown remote action: {other}") })))),
+    }
 }
 
 #[derive(Deserialize)]
@@ -582,4 +771,286 @@ async fn wa_cloud_webhook_handler(
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(Json(json!({ "ok": true, "processed": processed })))
+}
+
+async fn sfx_file_handler(
+    State(state): State<AppState>,
+    AxumPath((kind, name)): AxumPath<(String, String)>,
+) -> Result<Response, (StatusCode, Json<serde_json::Value>)> {
+    let folder = match kind.as_str() {
+        "music" => "music",
+        _ => "sfx",
+    };
+    let safe_name = sanitize_filename(&name, "invalid.mp3");
+    if safe_name != name {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "invalid sfx filename" }))));
+    }
+    let candidate = state.coordinator.config.sfx_dir.join(folder).join(&safe_name);
+    let bytes = tokio::fs::read(&candidate)
+        .await
+        .map_err(|_| (StatusCode::NOT_FOUND, Json(json!({ "error": "sfx file not found" }))))?;
+    let ct = if safe_name.ends_with(".wav") { "audio/wav" } else { "audio/mpeg" };
+    Ok(Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, ct)
+        .body(Body::from(bytes))
+        .unwrap())
+}
+
+async fn vault_status_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    Ok(Json(json!({
+        "ok": true,
+        "encryption": "ChaCha20-Poly1305",
+        "key_fingerprint": state.vault.transport_key_fingerprint(),
+        "providers": state.vault.list_masked_statuses()
+    })))
+}
+
+async fn vault_check_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let providers = state.vault.check_live_balances(&state.coordinator.http).await;
+    Ok(Json(json!({ "ok": true, "providers": providers })))
+}
+
+#[derive(Deserialize)]
+struct RotateTokenBody {
+    provider_id: String,
+    nonce_b64: String,
+    ciphertext_b64: String,
+}
+
+async fn vault_rotate_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<RotateTokenBody>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let status = state
+        .vault
+        .rotate_encrypted_token(&body.provider_id, &body.nonce_b64, &body.ciphertext_b64)
+        .map_err(|e| (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() }))))?;
+    Ok(Json(json!({ "ok": true, "provider": status })))
+}
+
+async fn get_user_memory_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(user_id): AxumPath<String>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let mem = state
+        .coordinator
+        .db
+        .get_compact_user_memory(&user_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    Ok(Json(mem))
+}
+
+#[derive(Deserialize)]
+struct SaveMemoryBody {
+    key: String,
+    value: String,
+}
+
+async fn save_user_memory_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(user_id): AxumPath<String>,
+    Json(body): Json<SaveMemoryBody>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    state
+        .coordinator
+        .db
+        .upsert_user_memory(&user_id, &body.key, &body.value)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct SelectedSfxInput {
+    path: String,
+    kind: String,
+}
+
+#[derive(Deserialize)]
+struct InitJobBody {
+    #[serde(rename = "userId")]
+    user_id: Option<String>,
+    #[serde(rename = "shopName")]
+    shop_name: Option<String>,
+    phone: Option<String>,
+    handle: Option<String>,
+    address: Option<String>,
+    prompt: Option<String>,
+    #[serde(rename = "aspectRatio")]
+    aspect_ratio: Option<String>,
+    #[serde(rename = "stylePack")]
+    style_pack: Option<String>,
+    #[serde(rename = "selectedSfx")]
+    selected_sfx: Option<Vec<SelectedSfxInput>>,
+}
+
+async fn init_job_fast_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<InitJobBody>,
+) -> Result<(StatusCode, Json<serde_json::Value>), (StatusCode, Json<serde_json::Value>)> {
+    check_rate_limit(&state, &headers)?;
+    check_api_auth(&state, &headers)?;
+
+    let uid = sanitize_id(body.user_id.as_deref().unwrap_or("guest"), "guest");
+    let mut brand = state
+        .coordinator
+        .db
+        .get_brand_kit(&uid)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    if body.shop_name.is_some() || body.phone.is_some() || body.handle.is_some() || body.address.is_some() {
+        if let Some(v) = body.shop_name.filter(|s| !s.trim().is_empty()) { brand.shop_name = v; }
+        if let Some(v) = body.phone.filter(|s| !s.trim().is_empty()) { brand.phone = v; }
+        if let Some(v) = body.handle.filter(|s| !s.trim().is_empty()) { brand.handle = v; }
+        if let Some(v) = body.address.filter(|s| !s.trim().is_empty()) { brand.address = v; }
+        brand = state
+            .coordinator
+            .db
+            .upsert_brand_kit(&brand)
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    }
+
+    let job = state
+        .coordinator
+        .db
+        .create_job(
+            &uid,
+            "web_studio",
+            None,
+            body.prompt.as_deref().unwrap_or(""),
+            body.aspect_ratio.as_deref().unwrap_or("9:16"),
+            body.style_pack.as_deref().unwrap_or("cinematic-multi-template"),
+        )
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    let jp = ensure_job_workspace(&state.coordinator.config.workspaces_dir, &job.user_id, &job.job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    if let Some(ref saved_logo) = brand.logo_path
+        && Path::new(saved_logo).exists()
+    {
+        let fname = Path::new(saved_logo).file_name().and_then(|s| s.to_str()).unwrap_or("logo.jpg");
+        let dest = jp.input_root.join("logo").join(fname);
+        if tokio::fs::copy(saved_logo, &dest).await.is_ok() {
+            let _ = state.coordinator.db.add_job_asset(&job.job_id, "logo", fname, &dest.display().to_string(), true);
+        }
+    }
+
+    if let Some(sfx_list) = body.selected_sfx {
+        for s in sfx_list {
+            let _ = state.coordinator.db.add_job_sfx(&job.job_id, &s.path, &s.kind);
+        }
+    }
+
+    Ok((StatusCode::CREATED, Json(json!({ "ok": true, "job": job }))))
+}
+
+async fn upload_job_asset_fast_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+    mut multipart: Multipart,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let job = state
+        .coordinator
+        .db
+        .get_job(&job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (StatusCode::NOT_FOUND, Json(json!({ "error": "job not found" }))))?;
+
+    let jp = ensure_job_workspace(&state.coordinator.config.workspaces_dir, &job.user_id, &job.job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    let mut saved_count = 0usize;
+    while let Ok(Some(mut field)) = multipart.next_field().await {
+        let field_name = field.name().unwrap_or("references").to_string();
+        let Some(fname) = field.file_name().map(ToString::to_string) else {
+            continue;
+        };
+        let slot = normalize_slot(&field_name);
+        let safe_name = sanitize_filename(&fname, "upload.bin");
+        let dest = jp
+            .input_root
+            .join(slot)
+            .join(format!("{}_{}", chrono::Utc::now().timestamp_millis(), safe_name));
+        let file = tokio::fs::File::create(&dest)
+            .await
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+        let mut writer = BufWriter::with_capacity(1024 * 1024, file);
+        let mut magic_buf: Vec<u8> = Vec::with_capacity(64);
+        while let Ok(Some(chunk)) = field.chunk().await {
+            if magic_buf.len() < 64 {
+                let take = (64 - magic_buf.len()).min(chunk.len());
+                magic_buf.extend_from_slice(&chunk[..take]);
+            }
+            writer
+                .write_all(&chunk)
+                .await
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+        }
+        let _ = writer.flush().await;
+
+        if !magic_buf.is_empty()
+            && let Err(reason) = validate_media_magic(&magic_buf, &safe_name)
+        {
+            let _ = tokio::fs::remove_file(&dest).await;
+            return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": reason }))));
+        }
+
+        let _ = state.coordinator.db.add_job_asset(
+            &job.job_id,
+            slot,
+            &safe_name,
+            &dest.display().to_string(),
+            false,
+        );
+        if slot == "logo"
+            && let Ok(logo_dir) = user_brand_logo_dir(&state.coordinator.config.workspaces_dir, &job.user_id)
+        {
+            let brand_logo_dest = logo_dir.join(&safe_name);
+            if tokio::fs::copy(&dest, &brand_logo_dest).await.is_ok()
+                && let Ok(mut b) = state.coordinator.db.get_brand_kit(&job.user_id)
+            {
+                b.logo_path = Some(brand_logo_dest.display().to_string());
+                let _ = state.coordinator.db.upsert_brand_kit(&b);
+            }
+        }
+        saved_count += 1;
+    }
+
+    Ok(Json(json!({ "ok": true, "job_id": job_id, "saved_count": saved_count })))
+}
+
+async fn start_job_fast_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(job_id): AxumPath<String>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    if state
+        .coordinator
+        .db
+        .get_job(&job_id)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .is_none()
+    {
+        return Err((StatusCode::NOT_FOUND, Json(json!({ "error": "job not found" }))));
+    }
+    state.coordinator.spawn_process_job(job_id.clone());
+    Ok(Json(json!({ "ok": true, "job_id": job_id, "started": true })))
 }

@@ -9,9 +9,12 @@ repository = "https://github.com/Rohit7508/pd-fx"
 [dependencies]
 anyhow = "1"
 axum = { version = "0.8", features = ["multipart", "macros"] }
+base64 = "0.22"
+chacha20poly1305 = "0.10"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["derive", "env"] }
 dotenvy = "0.15"
+futures-util = "0.3"
 hex = "0.4"
 hmac = "0.12"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }

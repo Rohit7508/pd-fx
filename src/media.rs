@@ -1,8 +1,54 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use tokio::process::Command;
+use tokio::sync::OnceCell;
+
+static FAST_H264_ENCODER: OnceCell<String> = OnceCell::const_new();
+
+/// Probe which GPU H.264 encoder works cleanly on this host (`h264_nvenc`, `h264_amf`, `h264_qsv`), else `libx264`.
+pub async fn detect_fast_h264_encoder() -> &'static str {
+    FAST_H264_ENCODER
+        .get_or_init(|| async {
+            for enc in ["h264_nvenc", "h264_amf", "h264_qsv"] {
+                let ok = Command::new("ffmpeg")
+                    .args([
+                        "-v", "quiet",
+                        "-f", "lavfi",
+                        "-i", "color=black:s=128x128:d=0.1",
+                        "-c:v", enc,
+                        "-f", "null",
+                        "-",
+                    ])
+                    .output()
+                    .await
+                    .map(|o| o.status.success())
+                    .unwrap_or(false);
+                if ok {
+                    return enc.to_string();
+                }
+            }
+            "libx264".to_string()
+        })
+        .await
+        .as_str()
+}
+
+/// Optimal HyperFrames render settings tuned for 1-3 minute high-quality (CRF 16) exports.
+pub async fn recommended_render_profile() -> Value {
+    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    let workers = (cores / 2).clamp(2, 6);
+    let hw_encoder = detect_fast_h264_encoder().await;
+    json!({
+        "workers": workers,
+        "quality": "looks",
+        "fps": 30,
+        "page_side_compositing": true,
+        "hw_encoder": hw_encoder,
+        "cli_flags": format!("--fps 30 --quality looks --workers {workers} --page-side-compositing")
+    })
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct MediaProbeInfo {
@@ -127,6 +173,7 @@ pub async fn normalize_asset_file(
                 format!("format=yuv420p,{scale}")
             };
 
+            let enc = detect_fast_h264_encoder().await;
             let mut cmd = Command::new("ffmpeg");
             cmd.arg("-y").arg("-i").arg(raw_path).args([
                 "-vf",
@@ -138,14 +185,15 @@ pub async fn normalize_asset_file(
                 "-keyint_min",
                 "30",
                 "-c:v",
-                "libx264",
-                "-preset",
-                "medium",
-                "-crf",
-                "18",
-                "-pix_fmt",
-                "yuv420p",
+                enc,
             ]);
+            match enc {
+                "h264_amf" => cmd.args(["-quality", "quality", "-rc", "cqp", "-qp_i", "16", "-qp_p", "16"]),
+                "h264_nvenc" => cmd.args(["-preset", "p4", "-cq", "16"]),
+                "h264_qsv" => cmd.args(["-global_quality", "16"]),
+                _ => cmd.args(["-preset", "fast", "-crf", "16"]),
+            };
+            cmd.args(["-pix_fmt", "yuv420p"]);
             if probe.has_audio {
                 cmd.args(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k"]);
             } else {
