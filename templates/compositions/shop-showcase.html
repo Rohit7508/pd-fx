@@ -1,0 +1,63 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #0d0f14;
+    }
+    .sh-img {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+    }
+    .sh-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 12, 16, 0.78) 0%, rgba(10, 12, 16, 0.08) 45%, rgba(10, 12, 16, 0.85) 100%);
+    }
+    .sh-card {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 300px;
+      color: #ffffff;
+    }
+    .sh-tag {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #e50914;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .sh-title {
+      margin-top: 14px;
+      font-size: 62px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+    }
+  </style>
+  <div id="root" data-composition-id="shop-showcase" data-width="1080" data-height="1920">
+    <img id="sh-1" class="sh-img" src="assets/media/shop_front_1.jpg" alt="Phone Doctor Phagwara Front" />
+    <img id="sh-2" class="sh-img" src="assets/media/shop_front_2.jpg" alt="Phone Doctor Storefront" style="opacity:0" />
+    <div class="sh-grad"></div>
+    <div id="sh-card" class="sh-card">
+      <div class="sh-tag">NEW OR OLD · BEST PRICE ALWAYS</div>
+      <div class="sh-title">EMI STARTING<br />FROM ₹2,000</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#sh-1", { scale: 1.02 }, { scale: 1.12, duration: 1.2, ease: "none" }, 0);
+    tl.set("#sh-2", { opacity: 1 }, 1.2);
+    tl.fromTo("#sh-2", { scale: 1.1 }, { scale: 1.0, duration: 1.2, ease: "none" }, 1.2);
+    tl.fromTo("#sh-card", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 0.08);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["shop-showcase"] = tl;
+  </script>
+</template>

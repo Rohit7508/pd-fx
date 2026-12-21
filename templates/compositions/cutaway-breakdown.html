@@ -1,0 +1,154 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(ellipse 85% 60% at 50% 48%, #222834 0%, #10141b 60%, #080a0e 100%);
+    }
+    #bd-canvas, #bd-leads {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      pointer-events: none;
+    }
+    .bd-head {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 285px;
+    }
+    .bd-kicker { font-size: 28px; font-weight: 800; letter-spacing: 0.14em; color: #00d4ff; }
+    .bd-title { margin-top: 6px; font-size: 56px; font-weight: 900; color: #f4f2ee; letter-spacing: -0.03em; }
+    .bd-call {
+      position: absolute;
+      left: 112px;
+      width: 270px;
+      opacity: 0;
+    }
+    .bd-c-tag { font-size: 28px; font-weight: 800; color: #00d4ff; }
+    .bd-c-name { margin-top: 4px; font-size: 36px; font-weight: 800; color: #f4f2ee; }
+  </style>
+  <div id="root" data-composition-id="cutaway-breakdown" data-width="1080" data-height="1920">
+    <canvas id="bd-canvas" width="1080" height="1920"></canvas>
+    <svg id="bd-leads" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+    <div class="bd-head">
+      <div class="bd-kicker">3D HARDWARE QC · RIGHT-ANGLE SCAN</div>
+      <div class="bd-title">New · Old · Express Repair</div>
+    </div>
+    <div id="bd-c1" class="bd-call" style="top: 520px"><div class="bd-c-tag">ORIGINAL OLED</div><div class="bd-c-name">100% True Tone</div></div>
+    <div id="bd-c2" class="bd-call" style="top: 760px"><div class="bd-c-tag">BATTERY HEALTH</div><div class="bd-c-name">Peak Tested</div></div>
+    <div id="bd-c3" class="bd-call" style="top: 1000px"><div class="bd-c-tag">WARRANTY</div><div class="bd-c-name">Sealed &amp; Verified</div></div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+    import { PW, Y0, ORDER, clamp, smooth, inOut3, createPhoneStage } from "phone3d";
+
+    const W = 1080, H = 1920;
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    let done;
+    window.__hf.buildReady["cutaway-breakdown"] = new Promise((r) => { done = r; });
+    await document.fonts.ready;
+
+    const { renderer, scene, camera, phone, parts, batMat, pcbMat } = createPhoneStage(document.getElementById("bd-canvas"), W, H, {});
+    const hostEl = document.getElementById("cutaway-breakdown");
+    const sceneStart = hostEl ? parseFloat(hostEl.dataset.start || "0") : 0;
+
+    const ANCHORS = [
+      { id: "bd-c1", part: 3, pt: [-PW / 2 + 0.1, 0.06, -0.6], y: 545 },
+      { id: "bd-c2", part: 1, pt: [-1.1, 0.18, 0.4], y: 785 },
+      { id: "bd-c3", part: 1, pt: [-1.1, 0.1, -2.6], y: 1025 },
+    ];
+    const leads = document.getElementById("bd-leads");
+    const NS = "http://www.w3.org/2000/svg";
+    const lineEls = ANCHORS.map((a) => {
+      const ln = document.createElementNS(NS, "polyline");
+      ln.setAttribute("fill", "none");
+      ln.setAttribute("stroke", "#00d4ff");
+      ln.setAttribute("stroke-width", "2.5");
+      ln.setAttribute("opacity", "0");
+      const dt = document.createElementNS(NS, "circle");
+      dt.setAttribute("r", "6");
+      dt.setAttribute("fill", "#00d4ff");
+      dt.setAttribute("opacity", "0");
+      leads.appendChild(ln);
+      leads.appendChild(dt);
+      return { ln, dt, cfg: a };
+    });
+
+    const tmpV = new THREE.Vector3();
+    const proj = (obj, p) => {
+      tmpV.set(p[0], p[1], p[2]);
+      obj.localToWorld(tmpV);
+      tmpV.project(camera);
+      return [((tmpV.x + 1) / 2) * W, ((1 - tmpV.y) / 2) * H];
+    };
+
+    function renderAt(t) {
+      const ex = inOut3(clamp(t / 1.05, 0, 1));
+      parts.forEach((p, i) => {
+        const k = ORDER.indexOf(i);
+        const e = inOut3(clamp((t - k * 0.04) / 0.85, 0, 1));
+        p.position.y = Y0[i] + (p.userData.y1 - Y0[i]) * e;
+      });
+
+      batMat.emissiveIntensity = smooth(0.8, 1.3, t) * (1 - smooth(2.0, 2.5, t)) * 0.35;
+      pcbMat.emissiveIntensity = smooth(1.6, 2.1, t) * (1 - smooth(2.8, 3.3, t)) * 0.45;
+
+      // Phase 1 (0..1.15s): Zoom IN tightly onto the separating phone
+      // Phase 2 (1.15..3.4s): Sweep into a dramatic right-side 3/4 3D visualization angle (+44 deg)
+      const zoomMix = inOut3(clamp(t / 1.15, 0, 1));
+      const rightSweep = inOut3(clamp((t - 0.95) / 2.25, 0, 1));
+
+      const az = THREE.MathUtils.degToRad(-24 + 68 * rightSweep);
+      const el = THREE.MathUtils.degToRad(34 - 10 * zoomMix + 4 * rightSweep);
+      const dist = 46 - 18 * zoomMix + 6 * rightSweep;
+      const lookY = 0.5 + 2.55 * ex;
+
+      // Shift phone smoothly rightward in viewport as labels reveal on the left
+      camera.setViewOffset(W, H, -235 * rightSweep, 0, W, H);
+      camera.position.set(
+        dist * Math.cos(el) * Math.sin(az),
+        lookY + dist * Math.sin(el),
+        dist * Math.cos(el) * Math.cos(az)
+      );
+      camera.lookAt(0, lookY, 0);
+      camera.updateMatrixWorld();
+      phone.updateMatrixWorld(true);
+      renderer.render(scene, camera);
+
+      const labelShow = smooth(0.95, 1.45, t);
+      lineEls.forEach(({ ln, dt, cfg }, idx) => {
+        const a = smooth(0.95 + idx * 0.28, 1.30 + idx * 0.28, t);
+        if (a <= 0.01 || labelShow <= 0.01) {
+          ln.setAttribute("opacity", "0");
+          dt.setAttribute("opacity", "0");
+          return;
+        }
+        const [ax, ay] = proj(parts[cfg.part], cfg.pt);
+        const sx = 435;
+        const sy = cfg.y;
+        const mx = Math.min(ax - 30, sx + 55);
+        ln.setAttribute("points", `${sx},${sy} ${mx.toFixed(1)},${sy} ${ax.toFixed(1)},${ay.toFixed(1)}`);
+        ln.setAttribute("opacity", String(0.85 * a));
+        dt.setAttribute("cx", ax.toFixed(1));
+        dt.setAttribute("cy", ay.toFixed(1));
+        dt.setAttribute("opacity", String(a));
+      });
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#bd-c1", { x: -24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, ease: "power3.out" }, 1.05);
+    tl.fromTo("#bd-c2", { x: -24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, ease: "power3.out" }, 1.35);
+    tl.fromTo("#bd-c3", { x: -24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, ease: "power3.out" }, 1.65);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["cutaway-breakdown"] = tl;
+
+    window.addEventListener("hf-seek", (e) => renderAt(clamp(e.detail.time - sceneStart, 0, 3.4)));
+    renderAt(0);
+    done(true);
+  </script>
+</template>

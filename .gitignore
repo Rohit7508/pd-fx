@@ -3,13 +3,21 @@
 /target_live/
 **/*.rs.bk
 
-# Secrets & local runtime data
+# Secrets & runtime data
 .env
 *.db
 *.db-wal
 *.db-shm
+.vault.key
+vault.enc.json
+
+# User workspaces (personal data — runtime only)
 workspaces/
+
+# Sound-SFX library (large — store in cloud)
 sound-sfx/
+
+# WhatsApp auth & deps
 auth_info_baileys/
 whatsapp-qr/node_modules/
 whatsapp-qr/auth_info_baileys/
@@ -18,3 +26,6 @@ whatsapp-qr/auth_info_baileys/
 .DS_Store
 Thumbs.db
 *.log
+
+# Templates audio is small and needed — allow it
+!templates/

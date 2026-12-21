@@ -1,0 +1,60 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      pointer-events: none;
+    }
+    .hz-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 12, 16, 0.72) 0%, rgba(10, 12, 16, 0.12) 48%, rgba(10, 12, 16, 0.78) 100%);
+    }
+    .hz-arc {
+      position: absolute;
+      left: -120px;
+      right: -120px;
+      top: 860px;
+      height: 180px;
+      border-top: 3px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50% 50% 0 0;
+    }
+    .hz-head {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 300px;
+      text-align: center;
+      color: #f4f2ee;
+    }
+    .hz-serif {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 62px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hz-sub {
+      margin-top: 12px;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffd43b;
+    }
+  </style>
+  <div id="root" data-composition-id="horizon-strip" data-width="1080" data-height="1920">
+    <div class="hz-scrim"></div>
+    <div class="hz-arc"></div>
+    <div id="hz-head" class="hz-head">
+      <div class="hz-serif">150K+ Happy Customers</div>
+      <div class="hz-sub">NEW · SECOND-HAND · REPAIR</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#hz-head", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.08);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["horizon-strip"] = tl;
+  </script>
+</template>

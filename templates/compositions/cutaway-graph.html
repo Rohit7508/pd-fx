@@ -1,0 +1,76 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #f3f0ea;
+      color: #121418;
+    }
+    .gr-wrap {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 290px;
+    }
+    .gr-kicker { font-size: 28px; font-weight: 800; letter-spacing: 0.12em; color: #c93806; }
+    .gr-val {
+      margin-top: 12px;
+      font-size: 164px;
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+    .gr-val span { font-size: 62px; color: #e50914; margin-left: 12px; }
+    .gr-sub { margin-top: 14px; font-size: 40px; font-weight: 700; color: #2b303a; }
+    .gr-svg { margin-top: 38px; width: 780px; height: 380px; display: block; }
+    .gr-badge {
+      margin-top: 26px;
+      display: inline-block;
+      padding: 16px 28px;
+      border-radius: 12px;
+      background: #121418;
+      color: #ffffff;
+      font-size: 32px;
+      font-weight: 800;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="cutaway-graph" data-width="1080" data-height="1920">
+    <div class="gr-wrap">
+      <div class="gr-kicker">ICICI CREDIT CARD OFFER</div>
+      <div class="gr-val"><strong id="gr-num">0</strong><span>KISTAN</span></div>
+      <div class="gr-sub">₹3–3.5 Lakh Flagships · Easy 24 EMI</div>
+      <svg class="gr-svg" viewBox="0 0 780 380">
+        <line x1="20" y1="340" x2="760" y2="340" stroke="rgba(18,20,24,0.18)" stroke-width="3" />
+        <line x1="20" y1="190" x2="760" y2="190" stroke="rgba(18,20,24,0.1)" stroke-width="2" />
+        <line x1="20" y1="40" x2="760" y2="40" stroke="rgba(18,20,24,0.1)" stroke-width="2" />
+        <path
+          id="gr-line"
+          d="M 20 330 C 180 325, 290 295, 420 215 C 550 135, 640 70, 745 40"
+          fill="none"
+          stroke="#e50914"
+          stroke-width="12"
+          stroke-linecap="round"
+          stroke-dasharray="920"
+          stroke-dashoffset="920"
+        />
+        <circle id="gr-dot" cx="745" cy="40" r="14" fill="#121418" opacity="0" />
+      </svg>
+      <div id="gr-badge" class="gr-badge">ICICI CARD · INSTANT 24 EMI</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const c = { v: 0 };
+    const n = document.getElementById("gr-num");
+    tl.to(c, { v: 24, duration: 1.35, ease: "power2.out", onUpdate: () => { n.textContent = String(Math.round(c.v)); } }, 0.05);
+    tl.fromTo("#gr-line", { strokeDashoffset: 920 }, { strokeDashoffset: 0, duration: 1.35, ease: "power2.out" }, 0.05);
+    tl.fromTo("#gr-dot", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.25, ease: "back.out(2)" }, 1.35);
+    tl.fromTo("#gr-badge", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "power3.out" }, 1.55);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["cutaway-graph"] = tl;
+  </script>
+</template>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"brandName","type":"string","label":"Shop Name","default":"PHONE DOCTOR"},
+    {"id":"phone","type":"string","label":"Phone","default":"70097-46451"},
+    {"id":"handle","type":"string","label":"Handle","default":"@phone_doctor_phagwara"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./assets/vendor/three/three.module.js",
+          "three/addons/": "./assets/vendor/three/addons/",
+          "phone3d": "./assets/js/phone3d.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ground: #0c0e13;
+        --ink: #f4f2ee;
+        --brand: #e50914;
+        --font-display: "Inter", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--font-display);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      .scene-host, .full-media {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+      .full-media {
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="50"
+      data-fps="30"
+      data-width="1080"
+      data-height="1920"
+    >
+      <!-- Track 1: Main Talking-Head Video Segments + Crowd B-Roll -->
+      <video id="vid-main-1" class="clip full-media" src="assets/media/main_seg1.mp4" data-start="4.40" data-duration="12.80" data-has-audio="true" data-volume="1" playsinline data-track-index="1" style="z-index: 1"></video>
+      <video id="vid-main-2" class="clip full-media" src="assets/media/main_seg2.mp4" data-start="19.00" data-duration="14.00" data-has-audio="true" data-volume="1" playsinline data-track-index="1" style="z-index: 1"></video>
+      <video id="vid-main-3" class="clip full-media" src="assets/media/main_seg3.mp4" data-start="35.20" data-duration="10.50" data-has-audio="true" data-volume="1" playsinline data-track-index="1" style="z-index: 1"></video>
+
+      <video id="vid-crowd-1" class="clip full-media" src="assets/media/crowd_1.mp4" data-start="38.60" data-duration="1.40" muted playsinline data-track-index="2" style="z-index: 2"></video>
+      <video id="vid-crowd-2" class="clip full-media" src="assets/media/crowd_2.mp4" data-start="40.00" data-duration="1.40" muted playsinline data-track-index="2" style="z-index: 2"></video>
+
+      <!-- Track 2: Multi-Style Animated Templates & Cutaways -->
+      <div id="opener-retro" class="scene-host" data-composition-id="opener-retro" data-composition-src="compositions/opener-retro.html" data-start="0" data-duration="1.70" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="mission-unlock" class="scene-host" data-composition-id="mission-unlock" data-composition-src="compositions/mission-unlock.html" data-start="3.45" data-duration="0.95" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="cutaway-minecraft" class="scene-host" data-composition-id="cutaway-minecraft" data-composition-src="compositions/cutaway-minecraft.html" data-start="7.40" data-duration="3.20" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="cutaway-breakdown" class="scene-host" data-composition-id="cutaway-breakdown" data-composition-src="compositions/cutaway-breakdown.html" data-start="10.60" data-duration="3.40" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="cutaway-graph" class="scene-host" data-composition-id="cutaway-graph" data-composition-src="compositions/cutaway-graph.html" data-start="21.60" data-duration="3.40" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="cutaway-vox" class="scene-host" data-composition-id="cutaway-vox" data-composition-src="compositions/cutaway-vox.html" data-start="25.00" data-duration="3.40" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="cutaway-map" class="scene-host" data-composition-id="cutaway-map" data-composition-src="compositions/cutaway-map.html" data-start="35.40" data-duration="3.20" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="horizon-strip" class="scene-host" data-composition-id="horizon-strip" data-composition-src="compositions/horizon-strip.html" data-start="38.60" data-duration="2.80" data-track-index="3" data-width="1080" data-height="1920" style="z-index: 4"></div>
+      <div id="shop-showcase" class="scene-host" data-composition-id="shop-showcase" data-composition-src="compositions/shop-showcase.html" data-start="41.40" data-duration="2.40" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="brand-finale" class="scene-host" data-composition-id="brand-finale" data-composition-src="compositions/brand-finale.html" data-start="47.20" data-duration="2.80" data-track-index="2" data-width="1080" data-height="1920" style="z-index: 3"></div>
+
+      <!-- Track 3: Meme Reaction Cutaways -->
+      <video id="vid-meme-chunna" class="clip full-media" src="assets/media/meme_chunna.mp4" data-start="1.70" data-duration="1.75" data-has-audio="true" data-volume="0.95" playsinline data-track-index="4" style="z-index: 5"></video>
+      <video id="vid-meme-cid" class="clip full-media" src="assets/media/meme_cid.mp4" data-start="17.20" data-duration="1.80" data-has-audio="true" data-volume="0.95" playsinline data-track-index="4" style="z-index: 5"></video>
+      <video id="vid-meme-jalwa" class="clip full-media" src="assets/media/meme_jalwa.mp4" data-start="33.00" data-duration="2.20" data-has-audio="true" data-volume="0.95" playsinline data-track-index="4" style="z-index: 5"></video>
+      <video id="vid-meme-modi" class="clip full-media" src="assets/media/meme_modi.mp4" data-start="45.70" data-duration="1.50" data-has-audio="true" data-volume="0.95" playsinline data-track-index="4" style="z-index: 5"></video>
+
+      <!-- Captions Track -->
+      <div id="captions" class="scene-host" data-track-kind="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="50" data-track-index="5" data-width="1080" data-height="1920" style="z-index: 8; pointer-events: none"></div>
+
+      <!-- Subtle Film Grain -->
+      <div id="grain-layer" class="scene-host" data-composition-id="grain-layer" data-composition-src="compositions/grain.html" data-start="0" data-duration="50" data-track-index="6" data-width="1080" data-height="1920" style="z-index: 10; pointer-events: none"></div>
+
+      <!-- Upbeat Electronic Background Music Bed (ducked cleanly during voice segments) -->
+      <audio
+        id="bgm-main"
+        class="clip"
+        src="assets/bgm/main_bgm.mp3"
+        data-start="0"
+        data-duration="49.9"
+        data-volume="1"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.34},{&quot;t&quot;:4.1,&quot;v&quot;:0.34},{&quot;t&quot;:4.45,&quot;v&quot;:0.13},{&quot;t&quot;:16.9,&quot;v&quot;:0.13},{&quot;t&quot;:17.25,&quot;v&quot;:0.24},{&quot;t&quot;:18.8,&quot;v&quot;:0.24},{&quot;t&quot;:19.1,&quot;v&quot;:0.13},{&quot;t&quot;:32.8,&quot;v&quot;:0.13},{&quot;t&quot;:33.1,&quot;v&quot;:0.24},{&quot;t&quot;:35.0,&quot;v&quot;:0.24},{&quot;t&quot;:35.3,&quot;v&quot;:0.13},{&quot;t&quot;:45.5,&quot;v&quot;:0.13},{&quot;t&quot;:47.2,&quot;v&quot;:0.36},{&quot;t&quot;:49.8,&quot;v&quot;:0.10}]}]}"
+        data-track-index="10"
+      ></audio>
+
+      <!-- Rich Synced SFX Cues across lanes 7, 8, 9 -->
+      <audio id="sfx-open-boom" class="clip" src="assets/sfx/cinematic-boom-130730-06-wav-83623c.mp3" data-start="0.04" data-duration="1.50" data-volume="0.58" data-track-index="7"></audio>
+      <audio id="sfx-glitch-chunna" class="clip" src="assets/sfx/glitch-corruption-cf9122.mp3" data-start="1.68" data-duration="1.10" data-volume="0.46" data-fade-out="0.25" data-track-index="8"></audio>
+      <audio id="sfx-unlock-hit" class="clip" src="assets/sfx/boom-impact-2-4c99d7.mp3" data-start="3.45" data-duration="1.30" data-volume="0.58" data-track-index="7"></audio>
+      <audio id="sfx-unlock-click" class="clip" src="assets/sfx/button-click-641e51.mp3" data-start="3.62" data-duration="0.45" data-volume="0.50" data-track-index="8"></audio>
+      <audio id="sfx-whoosh-mc" class="clip" src="assets/sfx/deep-whoosh-1-eab8a6.mp3" data-start="7.38" data-duration="1.20" data-volume="0.52" data-track-index="7"></audio>
+      <audio id="sfx-pop-mc1" class="clip" src="assets/sfx/bubble-pop-high-pitched-short-9427d2.mp3" data-start="7.75" data-duration="0.08" data-volume="0.48" data-track-index="8"></audio>
+      <audio id="sfx-pop-mc2" class="clip" src="assets/sfx/pop.mp3" data-start="8.55" data-duration="0.72" data-volume="0.50" data-track-index="9"></audio>
+      <audio id="sfx-whoosh-bd" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="10.60" data-duration="0.57" data-volume="0.50" data-track-index="7"></audio>
+      <audio id="sfx-bd-click1" class="clip" src="assets/sfx/button-click-641e51.mp3" data-start="11.65" data-duration="0.45" data-volume="0.46" data-track-index="8"></audio>
+      <audio id="sfx-bd-click2" class="clip" src="assets/sfx/button-click-641e51.mp3" data-start="12.25" data-duration="0.45" data-volume="0.46" data-track-index="9"></audio>
+      <audio id="sfx-glitch-cid" class="clip" src="assets/sfx/glitch-1.mp3" data-start="17.18" data-duration="0.95" data-volume="0.42" data-fade-out="0.2" data-track-index="7"></audio>
+      <audio id="sfx-whoosh-gr" class="clip" src="assets/sfx/deep-whoosh-1-eab8a6.mp3" data-start="21.58" data-duration="1.20" data-volume="0.48" data-track-index="7"></audio>
+      <audio id="sfx-ping-gr" class="clip" src="assets/sfx/ping.mp3" data-start="22.95" data-duration="1.32" data-volume="0.50" data-track-index="8"></audio>
+      <audio id="sfx-whoosh-vx" class="clip" src="assets/sfx/ethereal-woosh-wav-b7c7e8.mp3" data-start="25.00" data-duration="1.40" data-volume="0.48" data-track-index="7"></audio>
+      <audio id="sfx-pop-vx" class="clip" src="assets/sfx/pop.mp3" data-start="26.15" data-duration="0.72" data-volume="0.46" data-track-index="8"></audio>
+      <audio id="sfx-jalwa-hit" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="33.00" data-duration="1.20" data-volume="0.48" data-track-index="7"></audio>
+      <audio id="sfx-whoosh-mp" class="clip" src="assets/sfx/deep-whoosh-1-eab8a6.mp3" data-start="35.38" data-duration="1.20" data-volume="0.52" data-track-index="7"></audio>
+      <audio id="sfx-pop-pin" class="clip" src="assets/sfx/ping.mp3" data-start="36.68" data-duration="1.32" data-volume="0.52" data-track-index="8"></audio>
+      <audio id="sfx-whoosh-crowd" class="clip" src="assets/sfx/ethereal-woosh-wav-b7c7e8.mp3" data-start="38.58" data-duration="1.30" data-volume="0.48" data-track-index="7"></audio>
+      <audio id="sfx-whoosh-shop" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="41.38" data-duration="0.57" data-volume="0.50" data-track-index="7"></audio>
+      <audio id="sfx-riser-end" class="clip" src="assets/sfx/riser.mp3" data-start="37.20" data-duration="10.03" data-volume="0.28" data-fade-in="1.2" data-track-index="9"></audio>
+      <audio id="sfx-finale-hit" class="clip" src="assets/sfx/cinematic-boom-130730-06-wav-83623c.mp3" data-start="47.22" data-duration="1.80" data-volume="0.70" data-track-index="7"></audio>
+      <audio id="sfx-finale-sparkle" class="clip" src="assets/sfx/sparkle.mp3" data-start="47.55" data-duration="1.80" data-volume="0.48" data-track-index="8"></audio>
+      <audio id="sfx-finale-chime" class="clip" src="assets/sfx/chime.mp3" data-start="47.90" data-duration="2.00" data-volume="0.50" data-fade-out="0.5" data-track-index="9"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const mainTl = gsap.timeline({ paused: true });
+      mainTl.fromTo("#vid-main-1", { scale: 1.0 }, { scale: 1.08, duration: 3.0, ease: "power1.inOut" }, 4.4);
+      mainTl.fromTo("#vid-main-1", { scale: 1.0 }, { scale: 1.12, duration: 3.2, ease: "power2.out", immediateRender: false }, 14.0);
+      mainTl.fromTo("#vid-main-2", { scale: 1.0 }, { scale: 1.1, duration: 4.5, ease: "power1.inOut" }, 28.4);
+      mainTl.fromTo("#vid-main-3", { scale: 1.0 }, { scale: 1.12, duration: 1.9, ease: "power2.out" }, 43.8);
+      window.__timelines["main"] = mainTl;
+    </script>
+  </body>
+</html>

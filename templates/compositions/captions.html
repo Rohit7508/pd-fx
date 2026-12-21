@@ -1,0 +1,71 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      pointer-events: none;
+    }
+    .cap-group {
+      position: absolute;
+      left: 120px;
+      width: 760px;
+      top: 1130px;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      overflow: visible;
+    }
+    .cap-pill {
+      display: inline-block;
+      padding: 14px 28px;
+      border-radius: 14px;
+      background: rgba(12, 14, 18, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .cap-pill em {
+      font-style: normal;
+      color: #ffd43b;
+    }
+    .cap-pill b {
+      color: #ff453a;
+    }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920">
+    <div id="cap-stage"></div>
+  </div>
+  <script>
+    const CUES = [
+      { s: 1.75, e: 3.40, html: "<b>Chunna mat lagao!</b>" },
+      { s: 4.55, e: 7.35, html: "<em>18 Pro &amp; Max</em> Loan Shuru!" },
+      { s: 13.95, e: 17.10, html: "Sirf <em>₹7,000</em> · 12 Kistan!" },
+      { s: 17.25, e: 18.95, html: "<b>₹7,000 mein 18 Pro?!</b>" },
+      { s: 19.15, e: 21.55, html: "<em>ICICI Card</em> te 24 Kistan!" },
+      { s: 28.45, e: 32.85, html: "<em>₹3–3.5 Lakh</em> · 24 EMI" },
+      { s: 33.05, e: 35.15, html: "<b>Jalwa hai</b> Phone Doctor ka!" },
+      { s: 43.85, e: 45.65, html: "<em>Jaldi aa jao</em> Phagwara!" },
+      { s: 45.75, e: 47.15, html: "<b>Best Price Always!</b>" },
+    ];
+    const stage = document.getElementById("cap-stage");
+    const tl = gsap.timeline({ paused: true });
+    CUES.forEach((c, i) => {
+      const el = document.createElement("div");
+      el.id = `cg-${i}`;
+      el.className = "cap-group";
+      el.innerHTML = `<span class="cap-pill">${c.html}</span>`;
+      stage.appendChild(el);
+      tl.set(el, { visibility: "visible" }, c.s);
+      tl.fromTo(el, { opacity: 0, scale: 0.9, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 0.16, ease: "back.out(1.6)" }, c.s);
+      tl.to(el, { opacity: 0, duration: 0.1, ease: "power2.in" }, c.e - 0.1);
+      tl.set(el, { opacity: 0, visibility: "hidden" }, c.e);
+    });
+    window.__timelines = window.__timelines || {};
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

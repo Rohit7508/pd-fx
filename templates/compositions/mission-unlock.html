@@ -1,0 +1,67 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at 50% 45%, #231214 0%, #0d0e12 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .mp-wrap {
+      width: 780px;
+      text-align: center;
+      transform: translateY(-120px);
+    }
+    .mp-gold {
+      font-size: 92px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #ffd43b;
+      text-shadow: 0 6px 0 #8c5a00;
+    }
+    .mp-sub {
+      margin-top: 18px;
+      font-size: 40px;
+      font-weight: 800;
+      color: #f4f2ee;
+    }
+    .mp-chips {
+      margin-top: 28px;
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+    }
+    .mp-chip {
+      padding: 14px 24px;
+      border-radius: 10px;
+      background: #e50914;
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 800;
+    }
+  </style>
+  <div id="root" data-composition-id="mission-unlock" data-width="1080" data-height="1920">
+    <div id="mp-wrap" class="mp-wrap">
+      <div class="mp-gold">MISSION PASSED</div>
+      <div class="mp-sub">PHONE DOCTOR</div>
+      <div class="mp-chips">
+        <span id="mc-1" class="mp-chip">NEW</span>
+        <span id="mc-2" class="mp-chip">SECOND-HAND</span>
+        <span id="mc-3" class="mp-chip">REPAIR</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#mp-wrap", { scale: 0.72, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.8)" }, 0);
+    tl.fromTo("#mc-1", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.16, ease: "back.out(2)" }, 0.16);
+    tl.fromTo("#mc-2", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.16, ease: "back.out(2)" }, 0.24);
+    tl.fromTo("#mc-3", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.16, ease: "back.out(2)" }, 0.32);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["mission-unlock"] = tl;
+  </script>
+</template>

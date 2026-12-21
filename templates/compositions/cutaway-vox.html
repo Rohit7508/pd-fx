@@ -1,0 +1,116 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at 50% 45%, #e5dfd3 0%, #cfc6b4 100%);
+      color: #161513;
+    }
+    .vox-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(22, 21, 19, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(22, 21, 19, 0.08) 1px, transparent 1px);
+      background-size: 72px 72px;
+    }
+    .vox-card {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 310px;
+      background: #faf7f0;
+      padding: 44px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.22);
+      transform: rotate(-1.5deg);
+    }
+    .vox-hl-wrap { position: relative; display: inline-block; }
+    .vox-hl {
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      top: 8px;
+      bottom: 4px;
+      background: #ffd800;
+      transform-origin: left center;
+      transform: scaleX(0);
+      z-index: 0;
+    }
+    .vox-title {
+      position: relative;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 74px;
+      font-weight: 800;
+      line-height: 1.08;
+      z-index: 1;
+    }
+    .vox-strip {
+      margin-top: 28px;
+      display: inline-block;
+      background: #161513;
+      color: #ffd800;
+      padding: 14px 24px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .vox-yarn {
+      position: absolute;
+      left: 110px;
+      top: 760px;
+      width: 780px;
+      height: 360px;
+    }
+    .vox-cut {
+      position: absolute;
+      right: 120px;
+      top: 900px;
+      width: 280px;
+      padding: 16px;
+      background: #ffffff;
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.26);
+      transform: rotate(3deg);
+      opacity: 0;
+    }
+    .vox-cut img { width: 100%; display: block; filter: grayscale(1) contrast(1.25); }
+    .vox-pin {
+      position: absolute;
+      left: 118px;
+      top: 790px;
+      background: #ffd800;
+      color: #161513;
+      padding: 14px 22px;
+      font-size: 30px;
+      font-weight: 900;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
+      transform: rotate(-3deg);
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="cutaway-vox" data-width="1080" data-height="1920">
+    <div class="vox-grid"></div>
+    <div id="vx-card" class="vox-card">
+      <div class="vox-title">New, Used &amp; Repair.<br />Now at <span class="vox-hl-wrap"><span id="vx-hl" class="vox-hl"></span><span style="position:relative;z-index:1">24 EMI</span></span></div>
+      <div class="vox-strip">BEST PRICE ALWAYS · PHAGWARA</div>
+    </div>
+    <svg class="vox-yarn" viewBox="0 0 780 360">
+      <path id="vx-yarn" d="M 80 180 Q 320 40, 620 140" fill="none" stroke="#e0261c" stroke-width="9" stroke-linecap="round" stroke-dasharray="620" stroke-dashoffset="620" />
+      <circle cx="80" cy="180" r="14" fill="#e0261c" />
+      <circle cx="620" cy="140" r="14" fill="#e0261c" />
+    </svg>
+    <div id="vx-pin" class="vox-pin">₹3.5L PHONES · 24 KISTAN</div>
+    <div id="vx-cut" class="vox-cut"><img src="assets/media/shop_front_1.jpg" alt="Phone Doctor Shop" /></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#vx-card", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "steps(4)" }, 0.05);
+    tl.fromTo("#vx-hl", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power2.out" }, 0.45);
+    tl.fromTo("#vx-yarn", { strokeDashoffset: 620 }, { strokeDashoffset: 0, duration: 0.6, ease: "steps(8)" }, 0.75);
+    tl.fromTo("#vx-pin", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.28, ease: "back.out(2)" }, 1.15);
+    tl.fromTo("#vx-cut", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, ease: "steps(4)" }, 1.35);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["cutaway-vox"] = tl;
+  </script>
+</template>

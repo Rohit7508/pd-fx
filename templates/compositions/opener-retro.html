@@ -1,0 +1,101 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: linear-gradient(180deg, #0d111a 0%, #171c28 55%, #0c0e14 100%);
+      color: #f4f2ee;
+    }
+    .ps2-hud {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 290px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 30px;
+      letter-spacing: 0.08em;
+    }
+    .ps2-stars { color: #ffd43b; letter-spacing: 6px; }
+    .ps2-tag { color: #00d4ff; }
+    .sims-crystal {
+      position: absolute;
+      left: 50%;
+      top: 470px;
+      width: 96px;
+      height: 150px;
+      margin-left: -48px;
+      transform-origin: center;
+    }
+    .hook-title {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 660px;
+      text-align: center;
+      font-size: 76px;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .hook-title em { font-style: normal; color: #ff3b30; }
+    .sims-bars {
+      position: absolute;
+      left: 140px;
+      right: 160px;
+      top: 930px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .bar-track {
+      flex: 1;
+      height: 22px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: #ff3b30;
+      transform-origin: left center;
+    }
+  </style>
+  <div id="root" data-composition-id="opener-retro" data-width="1080" data-height="1920">
+    <div class="ps2-hud">
+      <span class="ps2-tag">SIMS / PS2 MODE</span>
+      <span id="op-stars" class="ps2-stars">★ ★ ★ ☆ ☆</span>
+    </div>
+    <svg id="op-crystal" class="sims-crystal" viewBox="0 0 100 160">
+      <polygon points="50,4 94,80 50,156 6,80" fill="#ff3b30" stroke="#ffd5cc" stroke-width="4" />
+      <polygon points="50,4 94,80 50,80" fill="#ff6b5a" opacity="0.7" />
+    </svg>
+    <div id="op-title" class="hook-title">NEW PHONE<br /><em>TOO EXPENSIVE?</em></div>
+    <div class="sims-bars">
+      <div class="bar-row"><span>BUDGET</span><div class="bar-track"><div id="bar-1" class="bar-fill"></div></div></div>
+      <div class="bar-row"><span>BATTERY</span><div class="bar-track"><div id="bar-2" class="bar-fill"></div></div></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#op-crystal", { scale: 0.75, y: -12 }, { scale: 1.05, y: 8, duration: 0.45, repeat: 2, yoyo: true, ease: "sine.inOut" }, 0);
+    tl.fromTo("#op-title", { scale: 0.94 }, { scale: 1.02, duration: 0.35, ease: "back.out(1.7)" }, 0.05);
+    tl.fromTo("#bar-1", { scaleX: 0.78 }, { scaleX: 0.12, duration: 0.9, ease: "power2.inOut" }, 0.1);
+    tl.fromTo("#bar-2", { scaleX: 0.55 }, { scaleX: 0.06, duration: 0.9, ease: "power2.inOut" }, 0.15);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["opener-retro"] = tl;
+  </script>
+</template>

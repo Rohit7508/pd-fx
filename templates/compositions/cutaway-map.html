@@ -1,0 +1,212 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at 50% 45%, #161d29 0%, #0b0e14 75%);
+      color: #f4f2ee;
+    }
+    #mp-canvas {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      display: block;
+    }
+    .map-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 13, 19, 0.72) 0%, rgba(10, 13, 19, 0.05) 42%, rgba(10, 13, 19, 0.78) 100%);
+      pointer-events: none;
+    }
+    .map-card {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 285px;
+      background: rgba(16, 20, 28, 0.92);
+      border: 2px solid rgba(229, 9, 20, 0.75);
+      border-radius: 20px;
+      padding: 28px 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+    }
+    .map-top { display: flex; justify-content: space-between; align-items: center; }
+    .map-kicker { font-size: 28px; font-weight: 800; color: #ff453a; letter-spacing: 0.1em; }
+    .map-dist { font-size: 28px; font-weight: 800; color: #00d4ff; font-variant-numeric: tabular-nums; }
+    .map-title { margin-top: 8px; font-size: 54px; font-weight: 900; letter-spacing: -0.03em; color: #ffffff; }
+    .map-sub { margin-top: 6px; font-size: 30px; font-weight: 600; color: #c4ccd8; }
+    .map-pin-tag {
+      position: absolute;
+      left: 310px;
+      top: 675px;
+      padding: 10px 22px;
+      border-radius: 10px;
+      background: #e50914;
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 900;
+      box-shadow: 0 12px 30px rgba(229, 9, 20, 0.55);
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="cutaway-map" data-width="1080" data-height="1920">
+    <canvas id="mp-canvas" width="1080" height="1920"></canvas>
+    <div class="map-vignette"></div>
+    <div id="mp-pin-tag" class="map-pin-tag">PHONE DOCTOR · HERE</div>
+    <div id="mp-card" class="map-card">
+      <div class="map-top">
+        <span class="map-kicker">3D ROUTE · PHAGWARA</span>
+        <span id="mp-eta" class="map-dist">0.8 km</span>
+      </div>
+      <div class="map-title">PHONE DOCTOR</div>
+      <div class="map-sub">Sherpur Road, Near Scan-i · Phagwara</div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+    import { clamp, inOut3, out3, hash } from "phone3d";
+
+    const W = 1080, H = 1920;
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    let done;
+    window.__hf.buildReady["cutaway-map"] = new Promise((r) => { done = r; });
+    await document.fonts.ready;
+
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("mp-canvas"), antialias: true, alpha: true });
+    renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1);
+    renderer.setClearColor(0x0b0e14, 1);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b0e14, 0.012);
+    scene.add(new THREE.HemisphereLight(0x9ec6ff, 0x101520, 1.1));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(-14, 24, 12);
+    scene.add(key);
+    const cyanRim = new THREE.DirectionalLight(0x00d4ff, 1.2);
+    cyanRim.position.set(16, 12, -14);
+    scene.add(cyanRim);
+    const redGlow = new THREE.PointLight(0xff2b2b, 18, 22);
+    redGlow.position.set(1.5, 3.6, -2);
+    scene.add(redGlow);
+
+    const camera = new THREE.PerspectiveCamera(36, W / H, 0.5, 160);
+    const hostEl = document.getElementById("cutaway-map");
+    const sceneStart = hostEl ? parseFloat(hostEl.dataset.start || "0") : 0;
+
+    // Ground + glowing avenue grid + river channel
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0x141b29, roughness: 0.8, metalness: 0.15 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const river = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 80),
+      new THREE.MeshStandardMaterial({ color: 0x0e3b5c, emissive: 0x082a44, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.4 })
+    );
+    river.rotation.x = -Math.PI / 2;
+    river.rotation.z = 0.28;
+    river.position.set(-5.8, 0.015, -2);
+    scene.add(river);
+
+    const grid = new THREE.GridHelper(72, 36, 0x3b5278, 0x22304a);
+    grid.position.y = 0.03;
+    scene.add(grid);
+
+    // Procedural 3D city skyline with lit window roofs & cyan edges
+    const bMatDark = new THREE.MeshStandardMaterial({ color: 0x263248, roughness: 0.5, metalness: 0.3 });
+    const bMatLit = new THREE.MeshStandardMaterial({ color: 0x2c3b56, roughness: 0.42, metalness: 0.35, emissive: 0x14385c, emissiveIntensity: 0.85 });
+    const bMatWarm = new THREE.MeshStandardMaterial({ color: 0x32394a, roughness: 0.45, metalness: 0.3, emissive: 0x422610, emissiveIntensity: 0.55 });
+    for (let i = 0; i < 48; i++) {
+      const gx = (Math.floor(hash(i * 3 + 1) * 11) - 5) * 3.4;
+      const gz = (Math.floor(hash(i * 7 + 2) * 11) - 5) * 3.4;
+      if (Math.hypot(gx - 1.5, gz + 2) < 3.0 || Math.abs(gx - gz * 0.4) < 2.1 || Math.abs(gx + 5.8) < 2.4) continue;
+      const h = 1.2 + hash(i * 11) * 5.6;
+      const w = 1.6 + hash(i * 13) * 1.1;
+      const d = 1.6 + hash(i * 17) * 1.1;
+      const mat = i % 4 === 0 ? bMatLit : (i % 5 === 0 ? bMatWarm : bMatDark);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(gx, h / 2, gz);
+      scene.add(mesh);
+    }
+
+    // Glowing 3D GPS route curve leading to Phone Doctor at (1.5, 0.16, -2.0)
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-6.5, 0.18, 9.5),
+      new THREE.Vector3(-3.0, 0.18, 6.0),
+      new THREE.Vector3(-2.5, 0.18, 1.5),
+      new THREE.Vector3(0.4, 0.18, 0.2),
+      new THREE.Vector3(1.5, 0.18, -2.0),
+    ]);
+    const tubeGeo = new THREE.TubeGeometry(curve, 120, 0.18, 10, false);
+    const totalIdx = tubeGeo.index ? tubeGeo.index.count : tubeGeo.attributes.position.count;
+    const routeMesh = new THREE.Mesh(
+      tubeGeo,
+      new THREE.MeshBasicMaterial({ color: 0xff2b2b })
+    );
+    scene.add(routeMesh);
+
+    // Destination beacon + pulsing radar rings
+    const beacon = new THREE.Group();
+    beacon.position.set(1.5, 0, -2.0);
+    scene.add(beacon);
+    const pinCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.65, 1.6, 24),
+      new THREE.MeshStandardMaterial({ color: 0xe50914, emissive: 0xff1e1e, emissiveIntensity: 0.7, roughness: 0.25 })
+    );
+    pinCone.rotation.x = Math.PI;
+    pinCone.position.y = 1.9;
+    beacon.add(pinCone);
+    const pinHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.7, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2b2b, emissiveIntensity: 0.6, roughness: 0.2 })
+    );
+    pinHead.position.y = 2.7;
+    beacon.add(pinHead);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const radarRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.15, 48), ringMat);
+    radarRing.rotation.x = -Math.PI / 2;
+    radarRing.position.y = 0.08;
+    beacon.add(radarRing);
+
+    const etaEl = document.getElementById("mp-eta");
+    function renderAt(t) {
+      const drawP = inOut3(clamp(t / 1.45, 0, 1));
+      tubeGeo.setDrawRange(0, Math.floor(totalIdx * drawP));
+
+      const distKm = (0.8 * (1 - drawP)).toFixed(1);
+      etaEl.textContent = drawP >= 0.96 ? "ARRIVED" : `${distKm} km`;
+
+      const pinPop = out3(clamp((t - 1.25) / 0.45, 0, 1));
+      beacon.scale.setScalar(0.01 + 0.99 * pinPop);
+      beacon.position.y = (1 - pinPop) * 3.5 + 0.15 * Math.sin(t * 4);
+
+      const pulse = ((t - 1.3) % 1.0 + 1.0) % 1.0;
+      radarRing.scale.setScalar(0.8 + pulse * 3.2);
+      ringMat.opacity = pinPop * (1 - pulse) * 0.85;
+
+      // Cinematic drone fly-in along route showing 3D skyline
+      const fly = inOut3(clamp(t / 3.0, 0, 1));
+      camera.position.set(-8.5 + 12.0 * fly, 22.0 - 9.5 * fly, 22.5 - 10.5 * fly);
+      camera.lookAt(-1.2 + 2.7 * fly, 0.8, 2.5 - 4.5 * fly);
+      renderer.render(scene, camera);
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#mp-card", { y: -22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "expo.out" }, 0.15);
+    tl.fromTo("#mp-pin-tag", { y: 18, scale: 0.85, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.32, ease: "back.out(1.8)" }, 1.45);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["cutaway-map"] = tl;
+
+    window.addEventListener("hf-seek", (e) => renderAt(clamp(e.detail.time - sceneStart, 0, 3.2)));
+    renderAt(0);
+    done(true);
+  </script>
+</template>

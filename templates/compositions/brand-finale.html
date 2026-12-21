@@ -1,0 +1,90 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at 50% 42%, #29070a 0%, #101216 58%, #08090c 100%);
+      color: #f4f2ee;
+    }
+    .bf-wrap {
+      position: absolute;
+      left: 120px;
+      right: 260px;
+      top: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .bf-logo-ring {
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      padding: 8px;
+      background: linear-gradient(135deg, #e50914 0%, #ffd43b 100%);
+      box-shadow: 0 24px 64px rgba(229, 9, 20, 0.35);
+      opacity: 0;
+    }
+    .bf-logo-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+    }
+    .bf-name {
+      margin-top: 36px;
+      font-size: 74px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      opacity: 0;
+    }
+    .bf-name span { color: #e50914; }
+    .bf-loc {
+      margin-top: 12px;
+      font-size: 32px;
+      font-weight: 700;
+      color: #c2c9d4;
+      opacity: 0;
+    }
+    .bf-cta {
+      margin-top: 32px;
+      padding: 18px 36px;
+      border-radius: 14px;
+      background: #e50914;
+      color: #ffffff;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      opacity: 0;
+    }
+    .bf-handle {
+      margin-top: 22px;
+      font-size: 30px;
+      font-weight: 700;
+      color: #ffd43b;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="brand-finale" data-width="1080" data-height="1920">
+    <div class="bf-wrap">
+      <div id="bf-logo" class="bf-logo-ring"><img src="assets/media/logo.jpg" alt="Phone Doctor Logo" /></div>
+      <div id="bf-name" class="bf-name">PHONE <span>DOCTOR</span></div>
+      <div id="bf-loc" class="bf-loc">New · Second-Hand · Express Repair</div>
+      <div id="bf-cta" class="bf-cta">CALL / WHATSAPP · 70097-46451</div>
+      <div id="bf-handle" class="bf-handle">@phone_doctor_phagwara · Sherpur Road</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#bf-logo", { scale: 0.65, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.7)" }, 0.05);
+    tl.fromTo("#bf-name", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "expo.out" }, 0.28);
+    tl.fromTo("#bf-loc", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, ease: "power2.out" }, 0.44);
+    tl.fromTo("#bf-cta", { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.28, ease: "back.out(1.7)" }, 0.45);
+    tl.fromTo("#bf-handle", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.24, ease: "power2.out" }, 0.56);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["brand-finale"] = tl;
+  </script>
+</template>

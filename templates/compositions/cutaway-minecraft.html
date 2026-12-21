@@ -1,0 +1,95 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: linear-gradient(180deg, #56b4e9 0%, #8ed1f5 62%, #4a8f3b 62%, #3a722d 70%, #5c4028 70%, #432d1c 100%);
+    }
+    .mc-head {
+      position: absolute;
+      left: 120px;
+      right: 160px;
+      top: 290px;
+      text-align: center;
+    }
+    .mc-tag {
+      display: inline-block;
+      padding: 10px 22px;
+      background: #232323;
+      border: 4px solid #74d94f;
+      color: #74d94f;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+    .mc-big {
+      margin-top: 20px;
+      font-size: 86px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 6px 0 #1f1f1f;
+      letter-spacing: -0.03em;
+    }
+    .mc-grid {
+      position: absolute;
+      left: 190px;
+      top: 560px;
+      width: 660px;
+      height: 520px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .voxel {
+      border-radius: 6px;
+      border: 4px solid rgba(0, 0, 0, 0.35);
+      box-shadow: inset 0 8px 0 rgba(255, 255, 255, 0.25), 0 8px 0 rgba(0, 0, 0, 0.28);
+      opacity: 0;
+    }
+    .v-grass { background: linear-gradient(180deg, #62c444 0 28%, #7b5438 28% 100%); }
+    .v-stone { background: #8a909a; }
+    .v-gold { background: #ffd43b; }
+    .v-red { background: #e50914; }
+    .mc-banner {
+      position: absolute;
+      left: 140px;
+      right: 160px;
+      top: 760px;
+      padding: 28px;
+      background: rgba(18, 20, 24, 0.92);
+      border: 5px solid #ffd43b;
+      text-align: center;
+      opacity: 0;
+    }
+    .mc-b1 { font-size: 88px; font-weight: 900; color: #ffd43b; }
+    .mc-b2 { margin-top: 8px; font-size: 38px; font-weight: 800; color: #ffffff; }
+  </style>
+  <div id="root" data-composition-id="cutaway-minecraft" data-width="1080" data-height="1920">
+    <div class="mc-head">
+      <div class="mc-tag">VOXEL BUILD · 18 PRO / MAX</div>
+      <div class="mc-big">BLOCK BY BLOCK</div>
+    </div>
+    <div id="mc-grid" class="mc-grid">
+      <div class="voxel v-red"></div><div class="voxel v-gold"></div><div class="voxel v-red"></div><div class="voxel v-gold"></div><div class="voxel v-red"></div>
+      <div class="voxel v-stone"></div><div class="voxel v-gold"></div><div class="voxel v-stone"></div><div class="voxel v-gold"></div><div class="voxel v-stone"></div>
+      <div class="voxel v-stone"></div><div class="voxel v-stone"></div><div class="voxel v-gold"></div><div class="voxel v-stone"></div><div class="voxel v-stone"></div>
+      <div class="voxel v-grass"></div><div class="voxel v-grass"></div><div class="voxel v-grass"></div><div class="voxel v-grass"></div><div class="voxel v-grass"></div>
+    </div>
+    <div id="mc-banner" class="mc-banner">
+      <div class="mc-b1">₹7,000 DOWN</div>
+      <div class="mc-b2">12 EASY KISTAN · 18 PRO MAX</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const blocks = document.querySelectorAll("#mc-grid .voxel");
+    blocks.forEach((b, idx) => {
+      tl.fromTo(b, { y: -140, opacity: 0, scale: 0.85 }, { y: 0, opacity: 1, scale: 1, duration: 0.24, ease: "bounce.out" }, 0.06 + idx * 0.045);
+    });
+    tl.fromTo("#mc-banner", { scale: 0.78, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(1.7)" }, 1.15);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["cutaway-minecraft"] = tl;
+  </script>
+</template>
