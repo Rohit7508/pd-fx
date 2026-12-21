@@ -1,790 +1,514 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" href="/favicon.ico" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
-  <title>PD-FX Studio</title>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <link rel="icon" href="/favicon.ico"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <title>PD-FX</title>
   <style>
-    :root {
-      --bg-0: #09090B;
-      --bg-1: #131316;
-      --bg-2: #1C1C21;
-      --bg-3: #27272A;
-      --bg-hover: #2A2A2F;
-      --bg-input: #0F0F12;
-      --border: #2E2E33;
-      --border-subtle: #232328;
-      --border-focus: #E11D48;
-      --text-0: #FAFAFA;
-      --text-1: #D4D4D8;
-      --text-2: #A1A1AA;
-      --text-3: #71717A;
-      --accent: #E11D48;
-      --accent-hover: #F43F5E;
-      --accent-muted: rgba(225, 29, 72, 0.15);
-      --cyan: #06B6D4;
-      --cyan-muted: rgba(6, 182, 212, 0.12);
-      --green: #10B981;
-      --green-muted: rgba(16, 185, 129, 0.12);
-      --amber: #F59E0B;
-      --amber-muted: rgba(245, 158, 11, 0.12);
-      --red-muted: rgba(225, 29, 72, 0.12);
-      --r: 6px;
-      --r-lg: 8px;
-      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --ease: cubic-bezier(0.16, 1, 0.3, 1);
-    }
+:root{
+  --bg:#0D0D0D;
+  --s1:#161616;
+  --s2:#1E1E1E;
+  --s3:#262626;
+  --hover:#2C2C2C;
+  --b:rgba(255,255,255,.06);
+  --b2:rgba(255,255,255,.1);
+  --b3:rgba(255,255,255,.16);
+  --t1:#ECECEC;
+  --t2:#9B9B9B;
+  --t3:#5F5F5F;
+  --accent:#FF8C42;
+  --accent2:#FFB347;
+  --ag:rgba(255,140,66,.12);
+  --ag2:rgba(255,140,66,.25);
+  --ok:#34D399;
+  --okg:rgba(52,211,153,.1);
+  --info:#60A5FA;
+  --infog:rgba(96,165,250,.1);
+  --err:#F87171;
+  --errg:rgba(248,113,113,.1);
+  --r:12px;--rs:8px;--rl:16px;
+  --ff:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--t1);font:14px/1.5 var(--ff);-webkit-font-smoothing:antialiased;overflow:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:99px}
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      height: 100%;
-      background: var(--bg-0);
-      color: var(--text-0);
-      font-family: var(--font);
-      font-size: 13px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-      overflow: hidden;
-    }
+.app{display:grid;grid-template-rows:56px 1fr;height:100dvh}
 
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+/* ── Top bar ── */
+.top{display:flex;align-items:center;padding:0 20px;gap:12px;background:var(--s1);border-bottom:1px solid var(--b)}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-icon{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#FF8C42,#FF6B35);display:grid;place-items:center;font-weight:800;font-size:11px;color:#fff;letter-spacing:.04em}
+.logo-name{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.top-nav{display:flex;gap:2px;margin-left:24px}
+.nav-btn{padding:8px 16px;border:none;background:transparent;color:var(--t3);font:600 13px var(--ff);border-radius:99px;cursor:pointer;transition:all .15s var(--ease);white-space:nowrap}
+.nav-btn:hover{color:var(--t2);background:var(--s2)}
+.nav-btn.on{color:var(--t1);background:var(--s2)}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px var(--mono);padding:5px 10px;border-radius:99px;white-space:nowrap}
+.pill-ok{background:var(--okg);color:var(--ok)}
+.pill-accent{background:var(--ag);color:var(--accent)}
+.pill-info{background:var(--infog);color:var(--info)}
+.pill-muted{background:var(--s2);color:var(--t3)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
-    .app {
-      display: grid;
-      grid-template-rows: 48px 1fr 28px;
-      grid-template-columns: 56px 1fr;
-      height: 100vh;
-      height: 100dvh;
-    }
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:1px solid var(--b2);border-radius:99px;background:var(--s2);color:var(--t1);font:600 13px var(--ff);cursor:pointer;transition:all .12s var(--ease);text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--hover);border-color:var(--b3)}
+.btn svg{width:14px;height:14px;flex-shrink:0}
+.btn-primary{background:linear-gradient(135deg,#FF8C42,#FF6B35);border-color:transparent;color:#fff}
+.btn-primary:hover{filter:brightness(1.1);border-color:transparent}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.btn-ok{background:var(--okg);border-color:rgba(52,211,153,.2);color:var(--ok)}
+.btn-ok:hover{background:rgba(52,211,153,.18)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--t2)}
+.btn-ghost:hover{color:var(--t1);background:var(--s2)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-lg{padding:10px 24px;font-size:14px;border-radius:99px}
 
-    /* Topbar */
-    .topbar {
-      grid-column: 1 / -1;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 16px;
-      background: var(--bg-1);
-      border-bottom: 1px solid var(--border);
-      z-index: 20;
-      -webkit-app-region: drag;
-    }
-    .topbar > * { -webkit-app-region: no-drag; }
-    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .brand-mark {
-      width: 28px; height: 28px; border-radius: 6px;
-      background: var(--accent);
-      display: grid; place-items: center;
-      font-weight: 800; font-size: 10px; letter-spacing: 0.05em; color: #fff;
-    }
-    .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
-    .brand-version {
-      font-family: var(--mono); font-size: 10px; color: var(--text-3);
-      background: var(--bg-2); border: 1px solid var(--border);
-      padding: 1px 6px; border-radius: 4px; margin-left: -4px;
-    }
-    .topbar-spacer { flex: 1; }
-    .topbar-actions { display: flex; align-items: center; gap: 6px; }
+/* ── Inputs ── */
+input,select,textarea{width:100%;padding:10px 14px;background:var(--s1);color:var(--t1);border:1px solid var(--b);border-radius:var(--r);font:13px var(--ff);transition:all .15s var(--ease)}
+input::placeholder,textarea::placeholder{color:var(--t3)}
+input:hover,select:hover,textarea:hover{border-color:var(--b2)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ag)}
+textarea{min-height:80px;resize:vertical;line-height:1.6}
+select{cursor:pointer}
+label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
 
-    .chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-family: var(--mono); font-size: 10px; font-weight: 600;
-      padding: 4px 8px; border-radius: 4px; white-space: nowrap;
-    }
-    .chip-green { background: var(--green-muted); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.25); }
-    .chip-cyan { background: var(--cyan-muted); color: var(--cyan); border: 1px solid rgba(6, 182, 212, 0.25); }
-    .chip-amber { background: var(--amber-muted); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.25); }
-    .chip-red { background: var(--red-muted); color: var(--accent); border: 1px solid rgba(225, 29, 72, 0.25); }
-    .chip-neutral { background: var(--bg-2); color: var(--text-2); border: 1px solid var(--border); }
+/* ── Main area ── */
+.main{overflow:hidden;position:relative}
+.view{display:none;height:100%;overflow-y:auto;animation:fadeUp .2s var(--ease)}
+.view.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; flex-shrink: 0; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+/* ── Section blocks ── */
+.section{margin-bottom:24px}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sh-title{font-size:12px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em}
+.card{background:var(--s1);border:1px solid var(--b);border-radius:var(--rl);padding:16px;transition:border-color .15s var(--ease)}
+.card:hover{border-color:var(--b2)}
+.row2{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.row3{display:grid;gap:12px;grid-template-columns:1fr 1fr 1fr}
 
-    /* Sidebar */
-    .sidebar {
-      grid-row: 2;
-      display: flex; flex-direction: column; align-items: center;
-      padding: 8px 0; gap: 2px;
-      background: var(--bg-1); border-right: 1px solid var(--border); z-index: 15;
-    }
-    .sidebar-btn {
-      width: 40px; height: 40px; display: grid; place-items: center;
-      border: none; background: transparent; color: var(--text-3);
-      border-radius: var(--r); cursor: pointer;
-      transition: all 120ms var(--ease); position: relative;
-    }
-    .sidebar-btn:hover { background: var(--bg-hover); color: var(--text-1); }
-    .sidebar-btn.active { color: var(--text-0); background: var(--bg-2); }
-    .sidebar-btn.active::before {
-      content: ""; position: absolute; left: -8px;
-      width: 3px; height: 20px; border-radius: 0 2px 2px 0;
-      background: var(--accent);
-    }
-    .sidebar-btn svg { width: 18px; height: 18px; }
-    .sidebar-sep { width: 24px; height: 1px; background: var(--border); margin: 6px 0; }
-    .sidebar-spacer { flex: 1; }
+/* ── Mode Selector ── */
+.mode-overlay{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:200;animation:fadeIn .3s var(--ease)}
+.mode-overlay.gone{display:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.mode-hero{text-align:center;width:min(600px,calc(100vw - 40px))}
+.mode-hero h1{font-size:32px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px;background:linear-gradient(135deg,#FF8C42 0%,#FFB347 50%,#FF6B35 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.mode-hero p{color:var(--t2);font-size:15px;margin-bottom:40px}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mc{background:var(--s1);border:1px solid var(--b);border-radius:var(--rl);padding:28px 24px;cursor:pointer;text-align:left;transition:all .2s var(--ease)}
+.mc:hover{border-color:var(--b3);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.mc-icon{width:44px;height:44px;border-radius:var(--r);display:grid;place-items:center;margin-bottom:16px}
+.mc-icon svg{width:22px;height:22px}
+.mc h3{font-size:16px;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+.mc ul{list-style:none;display:grid;gap:7px}
+.mc li{font-size:13px;color:var(--t2);display:flex;align-items:center;gap:8px}
+.mc li::before{content:"";width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.mode-skip{margin-top:20px;font-size:13px;color:var(--t3);cursor:pointer;transition:color .15s}
+.mode-skip:hover{color:var(--t1)}
 
-    /* Main */
-    .main { grid-row: 2; overflow: hidden; position: relative; }
-    .view { display: none; height: 100%; overflow-y: auto; animation: viewIn 150ms var(--ease); }
-    .view.active { display: block; }
-    @keyframes viewIn { from { opacity: 0; } to { opacity: 1; } }
+/* ── Studio 3-col ── */
+.studio{display:grid;grid-template-columns:380px 1fr 360px;height:100%}
+.col{overflow-y:auto;padding:20px;border-right:1px solid var(--b)}
+.col:last-child{border-right:none}
 
-    /* Status Bar */
-    .statusbar {
-      grid-column: 1 / -1;
-      display: flex; align-items: center;
-      padding: 0 12px; gap: 16px;
-      background: var(--bg-1); border-top: 1px solid var(--border);
-      font-family: var(--mono); font-size: 10px; color: var(--text-3); z-index: 20;
-    }
-    .statusbar-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .statusbar-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
-    .statusbar-spacer { flex: 1; }
+/* ── Slots ── */
+.slots{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.slot{padding:12px;border:1px dashed var(--b2);border-radius:var(--r);background:var(--bg);transition:all .15s var(--ease)}
+.slot:hover{border-color:var(--b3);background:var(--s1)}
+.slot.has{border-style:solid;border-color:rgba(52,211,153,.3);background:var(--okg)}
+.slot-h{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:3px}
+.slot-name{font-size:12px;font-weight:600}
+.slot-ct{font:600 10px var(--mono);padding:1px 6px;border-radius:4px;background:var(--s2);color:var(--t3)}
+.slot.has .slot-ct{color:var(--ok);background:var(--okg)}
+.slot-desc{font-size:10px;color:var(--t3);margin-bottom:6px}
+.slot input[type=file]{width:100%;border:0;background:transparent;font-size:10px;color:var(--t3);padding:0;min-height:auto}
+.slot input[type=file]::file-selector-button{background:var(--s2);color:var(--t2);border:1px solid var(--b);border-radius:6px;padding:3px 10px;font:600 10px var(--ff);cursor:pointer;margin-right:6px}
+.slot-w{grid-column:1/-1}
 
-    /* Buttons */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 6px 12px; min-height: 32px;
-      border: 1px solid var(--border); border-radius: var(--r);
-      background: var(--bg-2); color: var(--text-0);
-      font-family: var(--font); font-size: 12px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; transition: all 100ms var(--ease); text-decoration: none;
-    }
-    .btn:hover { border-color: var(--text-3); background: var(--bg-hover); }
-    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
-    .btn-accent { background: var(--accent); border-color: transparent; color: #fff; }
-    .btn-accent:hover { background: var(--accent-hover); border-color: transparent; }
-    .btn-accent:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-cyan { background: var(--cyan-muted); border-color: rgba(6,182,212,0.3); color: var(--cyan); }
-    .btn-cyan:hover { background: rgba(6,182,212,0.2); border-color: var(--cyan); }
-    .btn-danger { background: var(--red-muted); border-color: rgba(225,29,72,0.3); color: #FCA5A5; }
-    .btn-lg { min-height: 40px; padding: 8px 20px; font-size: 13px; border-radius: var(--r-lg); }
+/* ── Progress ── */
+.prog{display:none;gap:4px;margin-bottom:14px}
+.prog.on{display:grid}
+.prog-m{display:flex;justify-content:space-between;font-size:11px;color:var(--t2)}
+.prog-bar{height:4px;border-radius:99px;background:var(--s3);overflow:hidden;position:relative}
+.prog-fill{height:100%;width:0;background:linear-gradient(90deg,#FF8C42,#FFB347);transition:width .15s var(--ease);position:relative}
+.prog-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:shimmer 1.5s infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 
-    /* Forms */
-    input, select, textarea {
-      width: 100%; min-height: 32px;
-      background: var(--bg-input); color: var(--text-0);
-      border: 1px solid var(--border); border-radius: var(--r);
-      padding: 6px 10px; font-family: var(--font); font-size: 12px;
-      transition: border-color 100ms var(--ease);
-    }
-    input::placeholder, textarea::placeholder { color: var(--text-3); }
-    input:hover, select:hover, textarea:hover { border-color: var(--text-3); }
-    input:focus, select:focus, textarea:focus {
-      outline: none; border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px var(--accent-muted);
-    }
-    textarea { min-height: 72px; resize: vertical; line-height: 1.5; }
-    label { display: grid; gap: 4px; font-size: 11px; font-weight: 500; color: var(--text-2); }
-    code, .mono { font-family: var(--mono); font-size: 11px; }
+/* ── Stage ── */
+.stage{background:var(--bg);border:1px solid var(--b);border-radius:var(--rl);min-height:260px;display:grid;place-items:center;overflow:hidden}
+.stage video{width:100%;max-height:440px;display:block}
+.stage-empty{text-align:center;padding:40px 20px}
+.stage-empty svg{color:var(--t3);margin-bottom:12px}
+.stage-empty p{color:var(--t3);font-size:13px}
+.filmstrip{display:flex;gap:6px;overflow-x:auto;padding:10px 0;min-height:48px;align-items:center}
+.filmstrip img{height:90px;border-radius:var(--rs);border:1px solid var(--b);flex-shrink:0}
+.console{font:11px/1.6 var(--mono);background:var(--bg);border:1px solid var(--b);border-radius:var(--r);padding:10px 12px;color:var(--t3);max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 
-    /* Mode Overlay */
-    .mode-overlay {
-      position: fixed; inset: 0;
-      background: rgba(9, 9, 11, 0.92);
-      display: grid; place-items: center; z-index: 100;
-      animation: fadeIn 200ms var(--ease);
-    }
-    .mode-overlay.hidden { display: none; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .mode-box { width: min(560px, calc(100vw - 32px)); text-align: center; }
-    .mode-box h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 6px; }
-    .mode-box p { color: var(--text-2); font-size: 14px; margin-bottom: 32px; }
-    .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .mode-card {
-      background: var(--bg-1); border: 1px solid var(--border);
-      border-radius: var(--r-lg); padding: 24px 20px;
-      cursor: pointer; text-align: left; transition: all 150ms var(--ease);
-    }
-    .mode-card:hover { border-color: var(--text-3); background: var(--bg-2); }
-    .mode-card-icon {
-      width: 40px; height: 40px; border-radius: var(--r-lg);
-      display: grid; place-items: center; margin-bottom: 16px;
-    }
-    .mode-card-icon svg { width: 20px; height: 20px; }
-    .mode-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
-    .mode-card ul { list-style: none; display: grid; gap: 6px; }
-    .mode-card li { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
-    .mode-card li::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
-    .mode-skip { margin-top: 16px; font-size: 12px; color: var(--text-3); cursor: pointer; }
-    .mode-skip:hover { color: var(--text-1); }
+/* ── Jobs ── */
+.job{padding:10px 12px;border-radius:var(--r);border:1px solid var(--b);background:var(--bg);cursor:pointer;transition:all .12s var(--ease);margin-bottom:6px}
+.job:hover{border-color:var(--b2);background:var(--s1)}
+.job.sel{border-color:var(--accent);background:var(--ag)}
+.job-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.job-id{font:600 11px var(--mono)}
+.job-msg{font-size:11px;color:var(--t3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-    /* Studio */
-    .studio-layout {
-      display: grid; grid-template-columns: 380px 1fr 340px;
-      height: 100%; gap: 0;
-    }
-    .studio-col {
-      overflow-y: auto; padding: 16px;
-      border-right: 1px solid var(--border-subtle);
-    }
-    .studio-col:last-child { border-right: none; }
-    .section { margin-bottom: 20px; }
-    .section-title {
-      font-size: 11px; font-weight: 600; color: var(--text-3);
-      text-transform: uppercase; letter-spacing: 0.06em;
-      padding: 0 0 8px; margin-bottom: 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .field-row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-bottom: 10px; }
-    .field-full { margin-bottom: 10px; }
+/* ── Chat ── */
+.chat{position:absolute;right:0;top:0;bottom:0;width:400px;background:var(--s1);border-left:1px solid var(--b);display:none;flex-direction:column;z-index:30;animation:slideR .25s var(--ease)}
+.chat.on{display:flex}
+@keyframes slideR{from{transform:translateX(100%)}to{transform:none}}
+.chat-top{padding:14px 18px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between}
+.chat-top span{font-size:14px;font-weight:600}
+.chat-body{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:85%;padding:10px 14px;border-radius:var(--rl);font-size:13px;line-height:1.5}
+.msg.u{align-self:flex-end;background:var(--ag);color:var(--t1);border:1px solid var(--ag2)}
+.msg.a{align-self:flex-start;background:var(--s2);color:var(--t2);border:1px solid var(--b)}
+.msg-t{font:500 9px var(--mono);color:var(--t3);margin-top:4px}
+.chat-in{padding:14px 18px;border-top:1px solid var(--b);display:flex;gap:8px}
+.chat-in input{flex:1;border-radius:99px;padding:10px 16px}
 
-    /* Slots */
-    .slot-grid { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
-    .slot {
-      padding: 10px; border: 1px dashed var(--border);
-      border-radius: var(--r); background: var(--bg-0);
-      transition: all 120ms var(--ease);
-    }
-    .slot:hover { border-color: var(--text-3); }
-    .slot.has-files { border-style: solid; border-color: var(--cyan); background: var(--cyan-muted); }
-    .slot-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
-    .slot-name { font-size: 11px; font-weight: 600; color: var(--text-1); }
-    .slot-count {
-      font-family: var(--mono); font-size: 9px; font-weight: 600;
-      padding: 1px 5px; border-radius: 3px;
-      background: var(--bg-2); color: var(--text-3); border: 1px solid var(--border);
-    }
-    .slot.has-files .slot-count { color: var(--cyan); background: var(--cyan-muted); border-color: rgba(6,182,212,0.3); }
-    .slot-desc { font-size: 10px; color: var(--text-3); margin-bottom: 6px; }
-    .slot input[type=file] {
-      width: 100%; border: 0; background: transparent;
-      font-size: 10px; color: var(--text-3); padding: 0; min-height: auto;
-    }
-    .slot input[type=file]::file-selector-button {
-      background: var(--bg-2); color: var(--text-1);
-      border: 1px solid var(--border); border-radius: 4px;
-      padding: 3px 8px; font-family: var(--font);
-      font-size: 10px; font-weight: 600; cursor: pointer; margin-right: 6px;
-    }
-    .slot-wide { grid-column: 1 / -1; }
+/* ── Typing animation ── */
+.typing{display:inline-flex;gap:4px;padding:10px 16px;border-radius:var(--rl);background:var(--s2);border:1px solid var(--b);align-self:flex-start}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--t3);animation:bounce .6s infinite alternate}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{from{transform:translateY(0);opacity:.4}to{transform:translateY(-6px);opacity:1}}
 
-    /* Progress */
-    .progress-wrap { display: none; gap: 4px; margin-bottom: 12px; }
-    .progress-wrap.show { display: grid; }
-    .progress-meta { display: flex; justify-content: space-between; font-size: 10px; }
-    .progress-track { height: 4px; border-radius: 99px; background: var(--bg-3); overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 120ms var(--ease); }
+/* ── SFX ── */
+.audio-lay{padding:20px 24px}
+.sfx-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.sfx-card{background:var(--s1);border:1px solid var(--b);border-radius:var(--rl);padding:14px}
+.sfx-card-h{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
+.sfx-name{font-size:13px;font-weight:600;word-break:break-word}
+.sfx-card audio{width:100%;height:32px;margin-bottom:10px}
+.up-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:24px}
+.up-row select{flex:0 1 120px}
+.up-row input[type=file]{flex:1 1 200px}
 
-    /* Stage */
-    .stage {
-      background: var(--bg-0); border: 1px solid var(--border);
-      border-radius: var(--r-lg); min-height: 280px;
-      display: grid; place-items: center; overflow: hidden;
-    }
-    .stage video { width: 100%; max-height: 460px; display: block; }
-    .stage-empty { text-align: center; padding: 40px 20px; }
-    .stage-empty-icon { color: var(--text-3); margin-bottom: 12px; }
-    .stage-empty p { color: var(--text-3); font-size: 12px; }
-    .filmstrip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; min-height: 48px; align-items: center; }
-    .filmstrip img { height: 100px; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
-    .console {
-      font-family: var(--mono); font-size: 10px; line-height: 1.6;
-      background: var(--bg-0); border: 1px solid var(--border);
-      border-radius: var(--r); padding: 8px 10px;
-      color: var(--text-3); max-height: 120px; overflow: auto;
-      white-space: pre-wrap; word-break: break-word;
-    }
+/* ── Vault ── */
+.vault-lay{padding:20px 24px}
+.vault-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.vc{background:var(--s1);border:1px solid var(--b);border-radius:var(--rl);padding:16px;display:grid;gap:10px}
+.vc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vc-name{font-size:14px;font-weight:600}
+.vc-meta{font-size:11px;color:var(--t2)}
+.vc-row{display:flex;gap:8px}
+.vc-row input{flex:1}
+.info-box{padding:12px 16px;border-radius:var(--r);background:var(--infog);border:1px solid rgba(96,165,250,.15);font-size:13px;color:var(--t1);margin-bottom:16px}
+.info-box strong{color:var(--info)}
+.pair-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
 
-    /* Jobs */
-    .job-row {
-      padding: 8px 10px; border-radius: var(--r);
-      border: 1px solid var(--border-subtle); background: var(--bg-0);
-      cursor: pointer; transition: all 100ms var(--ease); margin-bottom: 4px;
-    }
-    .job-row:hover { border-color: var(--border); }
-    .job-row.selected { border-color: var(--cyan); background: var(--cyan-muted); }
-    .job-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .job-id { font-family: var(--mono); font-size: 10px; font-weight: 600; }
-    .job-msg { font-size: 10px; color: var(--text-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ── Memory ── */
+.mem{display:none;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--b)}
+.mem.on{display:grid}
+.mem-r{display:grid;grid-template-columns:100px 1fr auto;gap:8px;align-items:center}
 
-    .cmd-row { display: flex; gap: 6px; margin-bottom: 8px; }
-    .cmd-row input { flex: 1; }
-    .cmd-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+/* ── Connect drawer ── */
+.conn{display:none;padding:14px 20px;background:var(--s1);border-bottom:1px solid var(--b);position:absolute;top:0;left:0;right:0;z-index:35;animation:fadeUp .15s var(--ease)}
+.conn.on{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.conn-info{font-size:13px}
+.conn-info strong{color:var(--accent)}
+.conn-info code{font-family:var(--mono);color:var(--info);font-size:12px}
 
-    .mem-drawer { display: none; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
-    .mem-drawer.open { display: grid; }
-    .mem-row { display: grid; grid-template-columns: 100px 1fr auto; gap: 6px; align-items: center; }
-    .mem-add { display: grid; grid-template-columns: 100px 1fr auto; gap: 6px; align-items: center; }
+/* ── Pinned SFX chips ── */
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.sfx-pin{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 10px;border-radius:99px;background:var(--s2);border:1px solid var(--b)}
+.sfx-pin a{color:var(--err);text-decoration:none;font-weight:600}
 
-    /* Chat */
-    .chat-panel {
-      position: absolute; right: 0; top: 0; bottom: 0;
-      width: 380px; background: var(--bg-1);
-      border-left: 1px solid var(--border);
-      display: none; flex-direction: column; z-index: 10;
-      animation: slideIn 200ms var(--ease);
-    }
-    .chat-panel.open { display: flex; }
-    @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
-    .chat-header {
-      padding: 12px 16px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .chat-messages {
-      flex: 1; overflow-y: auto; padding: 16px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    .chat-msg {
-      max-width: 85%; padding: 8px 12px;
-      border-radius: var(--r-lg); font-size: 12px; line-height: 1.5;
-    }
-    .chat-msg.user { align-self: flex-end; background: var(--accent-muted); color: var(--text-0); border: 1px solid rgba(225,29,72,0.25); }
-    .chat-msg.ai { align-self: flex-start; background: var(--bg-2); color: var(--text-1); border: 1px solid var(--border); }
-    .chat-msg-time { font-size: 9px; color: var(--text-3); margin-top: 4px; font-family: var(--mono); }
-    .chat-input-row { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
-    .chat-input-row input { flex: 1; }
+/* ── Toast ── */
+.toast{position:fixed;right:20px;bottom:20px;z-index:300;max-width:380px;padding:12px 18px;background:var(--s2);border:1px solid var(--b2);border-radius:var(--r);font-size:13px;font-weight:500;color:var(--t1);display:none;box-shadow:0 12px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+.toast.ok{border-color:rgba(52,211,153,.3);color:var(--ok)}
+.toast.err{border-color:rgba(248,113,113,.3);color:var(--err)}
 
-    /* Audio */
-    .audio-layout { padding: 16px 20px; }
-    .sfx-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-    .sfx-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; }
-    .sfx-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
-    .sfx-card-name { font-size: 12px; font-weight: 600; word-break: break-word; }
-    .sfx-card audio { width: 100%; height: 32px; margin-bottom: 8px; }
-    .upload-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
-    .upload-row select { flex: 0 1 120px; }
-    .upload-row input[type=file] { flex: 1 1 200px; min-height: 32px; }
-
-    /* Vault */
-    .vault-layout { padding: 16px 20px; }
-    .vault-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-    .vault-card {
-      background: var(--bg-1); border: 1px solid var(--border);
-      border-radius: var(--r-lg); padding: 14px; display: grid; gap: 10px;
-    }
-    .vault-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .vault-label { font-size: 13px; font-weight: 600; }
-    .vault-meta { font-size: 10px; color: var(--text-2); }
-    .vault-key-row { display: flex; gap: 6px; }
-    .vault-key-row input { flex: 1; }
-
-    .info-banner {
-      padding: 10px 14px; border-radius: var(--r-lg);
-      background: var(--cyan-muted); border: 1px solid rgba(6,182,212,0.2);
-      font-size: 12px; color: var(--text-1); margin-bottom: 16px;
-    }
-    .info-banner strong { color: var(--cyan); }
-    .pairing-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-
-    /* Connect */
-    .connect-drawer {
-      display: none; padding: 12px 16px;
-      background: var(--bg-1); border-bottom: 1px solid var(--border);
-      position: absolute; top: 0; left: 0; right: 0; z-index: 25;
-      animation: viewIn 150ms var(--ease);
-    }
-    .connect-drawer.open { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .connect-info { font-size: 12px; }
-    .connect-info strong { color: var(--amber); }
-    .connect-info code { color: var(--cyan); }
-    .connect-actions { display: flex; gap: 6px; flex-shrink: 0; }
-
-    /* Toast */
-    .toast {
-      position: fixed; right: 16px; bottom: 44px; z-index: 200;
-      max-width: 360px; padding: 10px 14px;
-      background: var(--bg-2); border: 1px solid var(--border);
-      border-radius: var(--r-lg); font-size: 12px; font-weight: 500;
-      color: var(--text-0); display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-    }
-    .toast.ok { border-color: var(--green); color: #A7F3D0; }
-    .toast.err { border-color: var(--accent); color: #FCA5A5; }
-
-    .chip-row { display: flex; gap: 4px; flex-wrap: wrap; }
-    .sfx-chip {
-      display: inline-flex; align-items: center; gap: 4px;
-      font-size: 10px; padding: 2px 8px; border-radius: 4px;
-      background: var(--bg-2); border: 1px solid var(--border);
-    }
-    .sfx-chip a { color: #FCA5A5; text-decoration: none; }
-
-    /* Responsive */
-    @media (max-width: 1200px) { .studio-layout { grid-template-columns: 340px 1fr 300px; } }
-    @media (max-width: 1024px) {
-      .studio-layout { grid-template-columns: 1fr 1fr; }
-      .studio-col:nth-child(3) { grid-column: 1 / -1; }
-    }
-    @media (max-width: 768px) {
-      .app { grid-template-rows: 48px 1fr 52px 28px; grid-template-columns: 1fr; }
-      .sidebar {
-        grid-row: 3; grid-column: 1;
-        flex-direction: row; justify-content: center;
-        padding: 4px 0; gap: 0;
-        border-right: none; border-top: 1px solid var(--border);
-      }
-      .sidebar-sep, .sidebar-spacer { display: none; }
-      .sidebar-btn.active::before { display: none; }
-      .statusbar { grid-row: 4; }
-      .main { grid-column: 1; }
-      .studio-layout { grid-template-columns: 1fr; }
-      .studio-col { border-right: none; border-bottom: 1px solid var(--border-subtle); }
-      .field-row, .slot-grid { grid-template-columns: 1fr; }
-      .chat-panel { width: 100%; }
-      .brand-version { display: none; }
-      .topbar-actions .btn span { display: none; }
-      .pairing-row, .mem-row, .mem-add { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 540px) { .mode-cards { grid-template-columns: 1fr; } }
-    @media (max-width: 480px) { .vault-grid, .sfx-grid { grid-template-columns: 1fr; } }
+/* ── Responsive ── */
+@media(max-width:1200px){.studio{grid-template-columns:340px 1fr 300px}}
+@media(max-width:1024px){.studio{grid-template-columns:1fr 1fr}.col:nth-child(3){grid-column:1/-1}}
+@media(max-width:768px){
+  .studio{grid-template-columns:1fr}.col{border-right:none;border-bottom:1px solid var(--b)}
+  .top-nav{overflow-x:auto;gap:0;flex:1;justify-content:center}
+  .row2,.slots,.pair-row,.mem-r{grid-template-columns:1fr}
+  .chat{width:100%}
+  .nav-btn{padding:8px 12px;font-size:12px}
+  .logo-name{display:none}
+}
+@media(max-width:480px){.vault-grid,.sfx-grid{grid-template-columns:1fr}.mode-cards{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
-  <div id="toast" class="toast"></div>
+<div id="toast" class="toast"></div>
 
-  <!-- Mode Selector -->
-  <div id="modeOverlay" class="mode-overlay hidden">
-    <div class="mode-box">
-      <h1>PD-FX Studio</h1>
-      <p>Precision AI Video & 3D Engine. Choose how to connect.</p>
-      <div class="mode-cards">
-        <div class="mode-card" onclick="selectMode('api')">
-          <div class="mode-card-icon" style="background:var(--cyan-muted);color:var(--cyan);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
-          </div>
-          <h3>Free API Mode</h3>
-          <ul>
-            <li>11 free AI providers</li>
-            <li>Gemini vision, Groq audio</li>
-            <li>Pexels stock, HuggingFace images</li>
-            <li>No external dependencies</li>
-          </ul>
-        </div>
-        <div class="mode-card" onclick="selectMode('antigravity')">
-          <div class="mode-card-icon" style="background:var(--accent-muted);color:var(--accent);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
-          </div>
-          <h3>Antigravity Mode</h3>
-          <ul>
-            <li>Claude-class AI models</li>
-            <li>Large token context windows</li>
-            <li>Full orchestrator brain</li>
-            <li>Requires Antigravity connection</li>
-          </ul>
-        </div>
+<!-- Mode -->
+<div id="modeOv" class="mode-overlay gone">
+  <div class="mode-hero">
+    <h1>PD-FX Studio</h1>
+    <p>AI-powered video editing engine. Choose how to connect.</p>
+    <div class="mode-cards">
+      <div class="mc" onclick="pickMode('api')">
+        <div class="mc-icon" style="background:var(--infog);color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></div>
+        <h3>Free API Mode</h3>
+        <ul>
+          <li style="--c:var(--info)">11 free AI providers</li>
+          <li style="--c:var(--info)">Gemini vision &amp; Groq audio</li>
+          <li style="--c:var(--info)">Pexels stock &amp; HuggingFace</li>
+          <li style="--c:var(--info)">Zero external dependencies</li>
+        </ul>
       </div>
-      <div class="mode-skip" onclick="selectMode('api')">Skip &mdash; use Free API mode</div>
+      <div class="mc" onclick="pickMode('antigravity')">
+        <div class="mc-icon" style="background:var(--ag);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg></div>
+        <h3>Antigravity Mode</h3>
+        <ul>
+          <li style="--c:var(--accent)">Claude-class AI models</li>
+          <li style="--c:var(--accent)">Large token context</li>
+          <li style="--c:var(--accent)">Full orchestrator brain</li>
+          <li style="--c:var(--accent)">Requires Antigravity</li>
+        </ul>
+      </div>
     </div>
+    <div class="mode-skip" onclick="pickMode('api')">Skip &mdash; use Free API</div>
   </div>
+</div>
 
-  <!-- App Shell -->
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">PD</div>
-        <span class="brand-name">PD-FX Studio</span>
-        <span class="brand-version">v0.1</span>
-      </div>
-      <div class="topbar-spacer"></div>
-      <div class="topbar-actions">
-        <button class="btn" type="button" onclick="toggleConnectBar()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-          <span>Connect Phone</span>
-        </button>
-        <span class="chip chip-green"><span class="dot"></span><span id="sseStatus">LIVE</span></span>
-        <span id="modeChip" class="chip chip-neutral">API</span>
-      </div>
-    </header>
-
-    <nav class="sidebar">
-      <button class="sidebar-btn active" data-tab="studio" title="Studio">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      </button>
-      <button class="sidebar-btn" data-tab="audio" title="Sound & SFX">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      </button>
-      <button class="sidebar-btn" data-tab="vault" title="API Vault">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      </button>
-      <div class="sidebar-sep"></div>
-      <button class="sidebar-btn" title="Live Chat" onclick="toggleChat()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      </button>
-      <div class="sidebar-spacer"></div>
-      <button class="sidebar-btn" title="Settings" onclick="switchTab('vault')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-      </button>
+<!-- App -->
+<div class="app">
+  <header class="top">
+    <div class="logo"><div class="logo-icon">FX</div><span class="logo-name">PD-FX</span></div>
+    <nav class="top-nav">
+      <button class="nav-btn on" data-v="studio">Studio</button>
+      <button class="nav-btn" data-v="audio">Sound</button>
+      <button class="nav-btn" data-v="vault">Vault</button>
     </nav>
+    <div class="top-r">
+      <button class="btn btn-ghost btn-sm" onclick="togConn()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg> Phone</button>
+      <button class="btn btn-ghost btn-sm" onclick="togChat()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</button>
+      <span class="pill pill-ok"><span class="dot"></span><span id="sseS">LIVE</span></span>
+      <span id="modePill" class="pill pill-muted">API</span>
+    </div>
+  </header>
 
-    <main class="main">
-      <div id="connectBar" class="connect-drawer">
-        <div class="connect-info">
-          <strong>Connect Phone or Remote Device</strong><br>
-          <span id="connectLanText">Detecting Wi-Fi URL...</span><br>
-          <small style="color:var(--text-3)">Safari: open URL &#8594; Share &#8594; Add to Home Screen</small>
+  <div class="main">
+    <div id="connBar" class="conn"><div class="conn-info"><strong>Connect Phone</strong><br><span id="connText">Detecting Wi-Fi URL...</span><br><small style="color:var(--t3)">On phone: open URL &#8594; Share &#8594; Add to Home</small></div><div style="display:flex;gap:6px"><button class="btn btn-ok btn-sm" id="copyUrl">Copy URL</button><button class="btn btn-sm" onclick="togConn()">Close</button></div></div>
+
+    <!-- Studio -->
+    <section id="v-studio" class="view on">
+      <div class="studio">
+        <div class="col">
+          <form id="upForm">
+            <div class="section">
+              <div class="sh"><span class="sh-title">New Job</span></div>
+              <div class="card" style="display:grid;gap:12px">
+                <div class="row2">
+                  <label>User ID<input id="uid" value="phone_doctor" required/></label>
+                  <label>Brand<input id="shop" placeholder="Phone Doctor"/></label>
+                </div>
+                <div class="row2">
+                  <label>Phone<input id="phone" placeholder="70097-46451"/></label>
+                  <label>Handle<input id="handle" placeholder="@phone_doctor"/></label>
+                </div>
+                <label>Location<input id="addr" placeholder="Sherpur Road, Phagwara"/></label>
+              </div>
+            </div>
+            <div class="section">
+              <div class="sh"><span class="sh-title">Media</span></div>
+              <div class="slots">
+                <div class="slot"><div class="slot-h"><span class="slot-name">Main Clip</span><span class="slot-ct" id="c_main">0</span></div><div class="slot-desc">Hero .MOV/.MP4</div><input type="file" id="f_main" accept="video/*" multiple/></div>
+                <div class="slot"><div class="slot-h"><span class="slot-name">Memes</span><span class="slot-ct" id="c_meme">0</span></div><div class="slot-desc">Reaction hooks</div><input type="file" id="f_meme" accept="video/*,image/*" multiple/></div>
+                <div class="slot"><div class="slot-h"><span class="slot-name">Shop Shots</span><span class="slot-ct" id="c_shop">0</span></div><div class="slot-desc">Storefront</div><input type="file" id="f_shop" accept="image/*,video/*" multiple/></div>
+                <div class="slot"><div class="slot-h"><span class="slot-name">3D Models</span><span class="slot-ct" id="c_models">0</span></div><div class="slot-desc">.GLB / .GLTF</div><input type="file" id="f_models" accept=".glb,.gltf" multiple/></div>
+                <div class="slot"><div class="slot-h"><span class="slot-name">Logo</span><span class="slot-ct" id="c_logo">0</span></div><div class="slot-desc">Brand logo</div><input type="file" id="f_logo" accept="image/*"/></div>
+                <div class="slot"><div class="slot-h"><span class="slot-name">References</span><span class="slot-ct" id="c_refs">0</span></div><div class="slot-desc">Style refs</div><input type="file" id="f_refs" accept="video/*,image/*" multiple/></div>
+                <div class="slot slot-w"><div class="slot-h"><span class="slot-name">Audio / SFX</span><span class="slot-ct" id="c_audio">0</span></div><div class="slot-desc">MP3, WAV, M4A</div><input type="file" id="f_audio" accept="audio/*" multiple/></div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="sh"><span class="sh-title">Render</span></div>
+              <div class="card" style="display:grid;gap:12px">
+                <div class="row2">
+                  <label>Ratio<select id="ratio"><option value="9:16" selected>9:16 Vertical</option><option value="16:9">16:9 Landscape</option><option value="1:1">1:1 Square</option></select></label>
+                  <label>Template<select id="tpl"><option value="cinematic-multi-template" selected>All + 3D</option><option value="3d-breakdown">3D Teardown</option><option value="vox-explainer">Vox Explainer</option></select></label>
+                </div>
+                <label>Prompt<textarea id="prompt" placeholder="1.5s meme hook, 3D teardown, NCS music, CTA card..."></textarea></label>
+                <div id="pinRow" class="chips"></div>
+              </div>
+            </div>
+            <div class="prog" id="pWrap"><div class="prog-m"><span id="pLabel">Uploading...</span><span id="pSpeed" class="mono" style="color:var(--accent)">0 MB/s</span></div><div class="prog-bar"><div class="prog-fill" id="pFill"></div></div></div>
+            <button type="submit" class="btn btn-primary btn-lg" id="goBtn" style="width:100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Launch Edit</button>
+          </form>
         </div>
-        <div class="connect-actions">
-          <button class="btn btn-cyan" id="copyLanBtn" type="button">Copy URL</button>
-          <button class="btn" type="button" onclick="toggleConnectBar()">Close</button>
+
+        <div class="col">
+          <div class="section">
+            <div class="sh"><span class="sh-title">Live Monitor</span><div style="display:flex;gap:6px;align-items:center"><span id="stageLabel" class="pill pill-muted">No job</span><button class="btn btn-ghost btn-sm" onclick="refreshAll()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button></div></div>
+            <div class="stage" id="stageBox"><div class="stage-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg><p>Upload a job to see preview</p></div></div>
+          </div>
+          <div class="section"><div class="sh"><span class="sh-title">Filmstrip</span></div><div class="filmstrip" id="filmstrip"><small style="color:var(--t3);font-size:11px">Frames appear as scenes build.</small></div></div>
+          <div class="section"><div class="sh"><span class="sh-title">Telemetry</span></div><div class="console" id="console">Waiting for telemetry...</div></div>
+        </div>
+
+        <div class="col">
+          <div class="section">
+            <div class="sh"><span class="sh-title">Remote Control</span></div>
+            <div class="card" style="display:grid;gap:10px">
+              <div style="display:flex;gap:8px"><input id="cmdIn" placeholder="Edit instruction..." style="flex:1;border-radius:99px;padding:10px 16px"/><button class="btn btn-primary btn-sm" onclick="sendCmd('revise')">Send</button></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-sm" onclick="sendCmd('open_hyperframes_app')">HyperFrames</button>
+                <button class="btn btn-sm" onclick="sendCmd('start_player')">Player</button>
+                <button class="btn btn-ok btn-sm" onclick="sendCmd('resume')">Resume</button>
+                <a class="btn btn-primary btn-sm" id="dlBtn" style="display:none" download>Download</a>
+              </div>
+              <small style="color:var(--t3)">Hit limits? Switch Google account then Resume.</small>
+            </div>
+          </div>
+          <div class="section">
+            <div class="sh"><span class="sh-title">Queue</span><span id="qCt" class="pill pill-muted">0</span></div>
+            <div id="jobs" style="max-height:220px;overflow:auto"></div>
+          </div>
+          <div class="section">
+            <div class="sh"><span class="sh-title">Agent Memory</span><div style="display:flex;gap:4px"><button class="btn btn-ghost btn-sm" onclick="togMem()">View</button><label class="btn btn-ghost btn-sm" style="cursor:pointer">Import<input type="file" id="impMem" accept=".json,.txt" style="display:none" onchange="impMemFile(this)"/></label><button class="btn btn-ghost btn-sm" onclick="expMem()">Export</button></div></div>
+            <div id="memDraw" class="mem">
+              <div id="memList"></div>
+              <div class="mem-r"><input id="memK" placeholder="Key" style="font-size:12px"/><input id="memV" placeholder="Value..." style="font-size:12px"/><button class="btn btn-ok btn-sm" onclick="saveMem()">Add</button></div>
+              <small id="memPath" style="font:11px var(--mono);color:var(--t3);word-break:break-all"></small>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Studio -->
-      <section id="view-studio" class="view active">
-        <div class="studio-layout">
-          <div class="studio-col">
-            <form id="uploadForm">
-              <div class="section">
-                <div class="section-title">New Job</div>
-                <div class="field-row">
-                  <label>User ID <input id="userId" name="userId" value="phone_doctor" required /></label>
-                  <label>Brand Name <input id="shopName" name="shopName" placeholder="Phone Doctor" /></label>
-                </div>
-                <div class="field-row">
-                  <label>Phone <input id="phone" name="phone" placeholder="70097-46451" /></label>
-                  <label>Handle <input id="handle" name="handle" placeholder="@phone_doctor" /></label>
-                </div>
-                <div class="field-full"><label>Location <input id="address" name="address" placeholder="Sherpur Road, Phagwara" /></label></div>
-              </div>
-              <div class="section">
-                <div class="section-title">Media</div>
-                <div class="slot-grid">
-                  <div class="slot"><div class="slot-top"><span class="slot-name">Main Clip</span><span class="slot-count" id="cnt_f_main">0</span></div><div class="slot-desc">Hero .MOV/.MP4</div><input type="file" id="f_main" accept="video/*" multiple /></div>
-                  <div class="slot"><div class="slot-top"><span class="slot-name">Memes</span><span class="slot-count" id="cnt_f_meme">0</span></div><div class="slot-desc">Reaction hooks</div><input type="file" id="f_meme" accept="video/*,image/*" multiple /></div>
-                  <div class="slot"><div class="slot-top"><span class="slot-name">Shop Shots</span><span class="slot-count" id="cnt_f_shop">0</span></div><div class="slot-desc">Storefront</div><input type="file" id="f_shop" accept="image/*,video/*" multiple /></div>
-                  <div class="slot"><div class="slot-top"><span class="slot-name">3D Models</span><span class="slot-count" id="cnt_f_models">0</span></div><div class="slot-desc">.GLB/.GLTF</div><input type="file" id="f_models" accept=".glb,.gltf" multiple /></div>
-                  <div class="slot"><div class="slot-top"><span class="slot-name">Logo</span><span class="slot-count" id="cnt_f_logo">0</span></div><div class="slot-desc">Brand logo</div><input type="file" id="f_logo" accept="image/*" /></div>
-                  <div class="slot"><div class="slot-top"><span class="slot-name">References</span><span class="slot-count" id="cnt_f_refs">0</span></div><div class="slot-desc">Style refs</div><input type="file" id="f_refs" accept="video/*,image/*" multiple /></div>
-                  <div class="slot slot-wide"><div class="slot-top"><span class="slot-name">Audio / SFX</span><span class="slot-count" id="cnt_f_audio">0</span></div><div class="slot-desc">MP3, WAV, M4A, OGG</div><input type="file" id="f_audio" accept="audio/*" multiple /></div>
-                </div>
-              </div>
-              <div class="section">
-                <div class="section-title">Render</div>
-                <div class="field-row">
-                  <label>Ratio<select id="aspectRatio"><option value="9:16" selected>9:16 Vertical</option><option value="16:9">16:9 Landscape</option><option value="1:1">1:1 Square</option></select></label>
-                  <label>Template<select id="stylePack"><option value="cinematic-multi-template" selected>All + 3D</option><option value="3d-breakdown">3D Teardown</option><option value="vox-explainer">Vox Explainer</option></select></label>
-                </div>
-                <div class="field-full"><label>Prompt<textarea id="prompt" placeholder="1.5s meme hook, 3D teardown, NCS music, CTA card..."></textarea></label></div>
-                <div id="pinnedSfxRow" class="chip-row" style="margin-bottom:8px;"></div>
-              </div>
-              <div class="progress-wrap" id="upProgWrap">
-                <div class="progress-meta"><span id="upProgLabel" style="color:var(--text-2)">Uploading...</span><span id="upSpeedLabel" class="mono" style="color:var(--cyan)">0 MB/s</span></div>
-                <div class="progress-track"><div class="progress-fill" id="upProgFill"></div></div>
-              </div>
-              <button type="submit" class="btn btn-accent btn-lg" id="submitBtn" style="width:100%;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                Launch Edit
-              </button>
-            </form>
-          </div>
+      <div id="chatP" class="chat">
+        <div class="chat-top"><span>Live Edit</span><button class="btn btn-ghost btn-sm" onclick="togChat()">Close</button></div>
+        <div class="chat-body" id="chatBody"><div class="msg a"><div>Ready. Describe the changes you want.</div><div class="msg-t">System</div></div></div>
+        <div class="chat-in"><input id="chatIn" placeholder="Type edit..." onkeydown="if(event.key==='Enter')sendChat()" style="border-radius:99px;padding:10px 16px"/><button class="btn btn-primary btn-sm" onclick="sendChat()">Send</button></div>
+      </div>
+    </section>
 
-          <div class="studio-col">
-            <div class="section">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                <div class="section-title" style="margin-bottom:0;border:none;padding:0;">Live Monitor</div>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  <span id="stageJobLabel" class="chip chip-neutral">No job</span>
-                  <button class="btn" type="button" onclick="refreshAll()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
-                </div>
-              </div>
-              <div class="stage" id="stageBox">
-                <div class="stage-empty">
-                  <div class="stage-empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
-                  <p>Upload a job to see live preview & final export</p>
-                </div>
-              </div>
-            </div>
-            <div class="section"><div class="section-title">Filmstrip</div><div class="filmstrip" id="filmstrip"><small style="color:var(--text-3);font-size:10px;">Frames appear as scenes are built.</small></div></div>
-            <div class="section"><div class="section-title">Telemetry</div><div class="console" id="liveConsole">Waiting for job telemetry...</div></div>
-          </div>
-
-          <div class="studio-col">
-            <div class="section">
-              <div class="section-title">Remote Control</div>
-              <div class="cmd-row"><input id="remoteCmdInput" placeholder="Edit instruction..." /><button class="btn btn-cyan" type="button" onclick="sendActiveCommand('revise')">Send</button></div>
-              <div class="cmd-actions">
-                <button class="btn" type="button" onclick="sendActiveCommand('open_hyperframes_app')">HyperFrames</button>
-                <button class="btn" type="button" onclick="sendActiveCommand('start_player')">Player</button>
-                <button class="btn btn-cyan" type="button" onclick="sendActiveCommand('resume')">Resume</button>
-                <a class="btn btn-cyan" id="finalDownloadBtn" style="display:none;" download>Download</a>
-              </div>
-              <div style="margin-top:8px;padding:8px 10px;border-radius:var(--r);background:var(--bg-0);border:1px solid var(--border-subtle);font-size:10px;color:var(--text-3);">Hit limits? Switch Google account then Resume.</div>
-            </div>
-            <div class="section">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <div class="section-title" style="margin-bottom:0;border:none;padding:0;">Queue</div>
-                <span id="jobsCountLabel" class="chip chip-neutral">0</span>
-              </div>
-              <div id="jobsList" style="max-height:220px;overflow:auto;"></div>
-            </div>
-            <div class="section">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <div class="section-title" style="margin-bottom:0;border:none;padding:0;">Memory</div>
-                <div style="display:flex;gap:4px;">
-                  <button class="btn" type="button" onclick="toggleAgentMemory()">View</button>
-                  <label class="btn" style="cursor:pointer;margin:0;">Import<input type="file" id="importMemoryFile" accept=".json,.txt" style="display:none;" onchange="importMemoryFromFile(this)" /></label>
-                  <button class="btn" type="button" onclick="exportMemoryToFile()">Export</button>
-                </div>
-              </div>
-              <div id="memoryDrawer" class="mem-drawer">
-                <div id="memoryEditorList"></div>
-                <div class="mem-add"><input id="memKey" placeholder="Key" /><input id="memVal" placeholder="Value..." /><button class="btn btn-cyan" type="button" onclick="saveMemoryRule()">Add</button></div>
-                <small id="memFilePathNote" class="mono" style="color:var(--text-3);word-break:break-all;"></small>
-              </div>
-            </div>
+    <!-- Sound -->
+    <section id="v-audio" class="view">
+      <div class="audio-lay">
+        <div class="section">
+          <div class="sh"><span class="sh-title">Upload Sound</span></div>
+          <div class="up-row">
+            <select id="sfxKind"><option value="sfx">SFX</option><option value="music">BGM</option></select>
+            <select id="sfxCat"><option value="general">general</option><option value="whoosh">whoosh</option><option value="impact">impact</option><option value="riser">riser</option><option value="ui">ui</option><option value="glitch">glitch</option><option value="camera">camera</option><option value="meme">meme</option></select>
+            <input type="file" id="sfxFile" accept="audio/*"/>
+            <button class="btn btn-primary btn-sm" onclick="upSfx()">Upload</button>
           </div>
         </div>
-
-        <div id="chatPanel" class="chat-panel">
-          <div class="chat-header">
-            <span style="font-size:12px;font-weight:600;">Live Edit Chat</span>
-            <button class="btn" type="button" onclick="toggleChat()">Close</button>
-          </div>
-          <div class="chat-messages" id="chatMessages">
-            <div class="chat-msg ai"><div>Ready. Describe the changes you want.</div><div class="chat-msg-time">System</div></div>
-          </div>
-          <div class="chat-input-row">
-            <input id="chatInput" placeholder="Type edit request..." onkeydown="if(event.key==='Enter')sendChatMsg()" />
-            <button class="btn btn-accent" type="button" onclick="sendChatMsg()">Send</button>
-          </div>
+        <div class="section">
+          <div class="sh"><span class="sh-title">Library</span><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="sfxQ" placeholder="Search..." style="width:180px;border-radius:99px;padding:8px 14px"/><select id="sfxFilt" style="width:100px"><option value="">All</option><option value="sfx">SFX</option><option value="music">Music</option></select><button class="btn btn-primary btn-sm" onclick="loadSfx()">Search</button></div></div>
+          <div id="sfxList" class="sfx-grid"><small style="color:var(--t3)">Loading audio...</small></div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Audio -->
-      <section id="view-audio" class="view">
-        <div class="audio-layout">
-          <div class="section">
-            <div class="section-title">Upload Sound</div>
-            <div class="upload-row">
-              <select id="sfxUploadKind"><option value="sfx">SFX</option><option value="music">BGM</option></select>
-              <select id="sfxUploadCat"><option value="general">general</option><option value="whoosh">whoosh</option><option value="impact">impact</option><option value="riser">riser</option><option value="ui">ui</option><option value="glitch">glitch</option><option value="camera">camera</option><option value="meme">meme</option></select>
-              <input type="file" id="sfxUploadFile" accept="audio/*" />
-              <button class="btn btn-cyan" type="button" onclick="uploadCustomSfx()">Upload</button>
-            </div>
+    <!-- Vault -->
+    <section id="v-vault" class="view">
+      <div class="vault-lay">
+        <div class="section">
+          <div class="sh"><span class="sh-title">API Vault</span><span style="font:500 11px var(--mono);color:var(--t3)">ChaCha20-Poly1305 encrypted</span></div>
+          <div class="info-box"><strong>One Google key covers Gemini + Imagen + Veo.</strong> Add a second Google account plus free Groq, HuggingFace, Pexels &amp; Sketchfab keys.</div>
+          <div class="pair-row">
+            <label>Pairing Secret<input id="vSec" type="password" value="change-me-local-bridge-secret"/></label>
+            <label>Fingerprint<input id="vFp" readonly value="loading..." style="font-family:var(--mono);font-size:11px"/></label>
           </div>
-          <div class="section">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-              <div class="section-title" style="margin-bottom:0;border:none;padding:0;">Library</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <input id="sfxSearch" placeholder="Search..." style="width:180px;" />
-                <select id="sfxKind" style="width:100px;"><option value="">All</option><option value="sfx">SFX</option><option value="music">Music</option></select>
-                <button class="btn btn-cyan" type="button" onclick="loadSfxCatalog()">Search</button>
-              </div>
-            </div>
-            <div id="sfxList" class="sfx-grid">Loading audio...</div>
-          </div>
+          <div style="text-align:right;margin-bottom:16px"><button class="btn btn-primary btn-sm" onclick="checkBal()">Check All Credits</button></div>
         </div>
-      </section>
-
-      <!-- Vault -->
-      <section id="view-vault" class="view">
-        <div class="vault-layout">
-          <div class="section">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-              <div><div class="section-title" style="margin-bottom:0;border:none;padding:0;">API Vault</div><small class="mono" style="color:var(--text-3);font-size:10px;">ChaCha20-Poly1305 encrypted</small></div>
-              <button class="btn btn-cyan" type="button" onclick="checkLiveVaultBalances()">Check Credits</button>
-            </div>
-            <div class="info-banner"><strong>One Google key covers Gemini + Imagen + Veo.</strong> Add a second Google account plus free Groq, HuggingFace, Pexels & Sketchfab keys.</div>
-            <div class="pairing-row">
-              <label>Pairing Secret<input id="vaultPairingSecret" type="password" value="change-me-local-bridge-secret" /></label>
-              <label>Fingerprint<input id="vaultFingerprint" class="mono" readonly value="loading..." /></label>
-            </div>
-          </div>
-          <div id="vaultCards" class="vault-grid">Loading providers...</div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="statusbar">
-      <span class="statusbar-item"><span class="statusbar-dot" style="background:var(--green)"></span> Connected</span>
-      <span class="statusbar-item" id="statusMode">Mode: API</span>
-      <span class="statusbar-item" id="statusEngine">Engine: detecting...</span>
-      <span class="statusbar-spacer"></span>
-      <span class="statusbar-item">PD-FX Studio</span>
-    </footer>
+        <div id="vCards" class="vault-grid"><small style="color:var(--t3)">Loading providers...</small></div>
+      </div>
+    </section>
   </div>
+</div>
 
-  <script>
-    // ChaCha20-Poly1305
-    function sha256Bytes(m){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const bl=m.length*8,pl=Math.ceil((m.length+9)/64)*64,b=new Uint8Array(pl);b.set(m);b[m.length]=0x80;const dv=new DataView(b.buffer);dv.setUint32(pl-4,bl>>>0,false);dv.setUint32(pl-8,Math.floor(bl/0x100000000),false);const rt=(x,n)=>(x>>>n)|(x<<(32-n)),W=new Uint32Array(64);for(let o=0;o<pl;o+=64){for(let i=0;i<16;i++)W[i]=dv.getUint32(o+i*4,false);for(let i=16;i<64;i++){const s0=rt(W[i-15],7)^rt(W[i-15],18)^(W[i-15]>>>3),s1=rt(W[i-2],17)^rt(W[i-2],19)^(W[i-2]>>>10);W[i]=(W[i-16]+s0+W[i-7]+s1)>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const S1=rt(e,6)^rt(e,11)^rt(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+W[i])>>>0,S0=rt(a,2)^rt(a,13)^rt(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}H=[(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];}const o=new Uint8Array(32),ov=new DataView(o.buffer);H.forEach((v,i)=>ov.setUint32(i*4,v,false));return o;}
-    function chacha20Block(k,cnt,n){const s=new Uint32Array(16),kv=new DataView(k.buffer,k.byteOffset,32),nv=new DataView(n.buffer,n.byteOffset,12);s[0]=0x61707865;s[1]=0x3320646e;s[2]=0x79622d32;s[3]=0x6b206574;for(let i=0;i<8;i++)s[4+i]=kv.getUint32(i*4,true);s[12]=cnt>>>0;for(let i=0;i<3;i++)s[13+i]=nv.getUint32(i*4,true);const x=new Uint32Array(s),rl=(v,n)=>((v<<n)|(v>>>(32-n)))>>>0,qr=(a,b,c,d)=>{x[a]=(x[a]+x[b])>>>0;x[d]=rl(x[d]^x[a],16);x[c]=(x[c]+x[d])>>>0;x[b]=rl(x[b]^x[c],12);x[a]=(x[a]+x[b])>>>0;x[d]=rl(x[d]^x[a],8);x[c]=(x[c]+x[d])>>>0;x[b]=rl(x[b]^x[c],7);};for(let i=0;i<10;i++){qr(0,4,8,12);qr(1,5,9,13);qr(2,6,10,14);qr(3,7,11,15);qr(0,5,10,15);qr(1,6,11,12);qr(2,7,8,13);qr(3,4,9,14);}const o=new Uint8Array(64),ov=new DataView(o.buffer);for(let i=0;i<16;i++)ov.setUint32(i*4,(x[i]+s[i])>>>0,true);return o;}
-    function poly1305Tag(k,d){let r=0n,s=0n;for(let i=15;i>=0;i--)r=(r<<8n)|BigInt(k[i]);r&=0x0ffffffc0ffffffc0ffffffc0fffffffn;for(let i=31;i>=16;i--)s=(s<<8n)|BigInt(k[i]);const p=(1n<<130n)-5n;let a=0n;for(let o=0;o<d.length;o+=16){const e=Math.min(o+16,d.length);let n=0n;for(let i=e-1;i>=o;i--)n=(n<<8n)|BigInt(d[i]);n|=(1n<<BigInt((e-o)*8));a=((a+n)*r)%p;}a=(a+s)&((1n<<128n)-1n);const t=new Uint8Array(16);for(let i=0;i<16;i++){t[i]=Number(a&0xffn);a>>=8n;}return t;}
-    function encryptSecretForLaptop(ps,pt){const e=new TextEncoder(),k=sha256Bytes(e.encode('pd-fx-mobile-transport-v1:'+ps)),n=new Uint8Array(12);if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(n);else for(let i=0;i<12;i++)n[i]=Math.floor(Math.random()*256);const otk=chacha20Block(k,0,n).slice(0,32),p=e.encode(pt),ct=new Uint8Array(p.length);for(let i=0;i<p.length;i+=64){const ks=chacha20Block(k,1+(i>>>6),n);for(let j=0;j<64&&i+j<p.length;j++)ct[i+j]=p[i+j]^ks[j];}const pc=(16-(ct.length%16))%16,mi=new Uint8Array(ct.length+pc+16);mi.set(ct,0);const dv=new DataView(mi.buffer);dv.setUint32(ct.length+pc+8,ct.length>>>0,true);const tg=poly1305Tag(otk,mi),f=new Uint8Array(ct.length+16);f.set(ct,0);f.set(tg,ct.length);const b64=a=>btoa(String.fromCharCode(...a));return{nonce_b64:b64(n),ciphertext_b64:b64(f)};}
+<script>
+// ═══ ChaCha20-Poly1305 ═══
+function sha256Bytes(m){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const bl=m.length*8,pl=Math.ceil((m.length+9)/64)*64,b=new Uint8Array(pl);b.set(m);b[m.length]=0x80;const dv=new DataView(b.buffer);dv.setUint32(pl-4,bl>>>0,false);dv.setUint32(pl-8,Math.floor(bl/0x100000000),false);const rt=(x,n)=>(x>>>n)|(x<<(32-n)),W=new Uint32Array(64);for(let o=0;o<pl;o+=64){for(let i=0;i<16;i++)W[i]=dv.getUint32(o+i*4,false);for(let i=16;i<64;i++){const s0=rt(W[i-15],7)^rt(W[i-15],18)^(W[i-15]>>>3),s1=rt(W[i-2],17)^rt(W[i-2],19)^(W[i-2]>>>10);W[i]=(W[i-16]+s0+W[i-7]+s1)>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const S1=rt(e,6)^rt(e,11)^rt(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+W[i])>>>0,S0=rt(a,2)^rt(a,13)^rt(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}H=[(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];}const o=new Uint8Array(32),ov=new DataView(o.buffer);H.forEach((v,i)=>ov.setUint32(i*4,v,false));return o;}
+function chacha20Block(k,cnt,n){const s=new Uint32Array(16),kv=new DataView(k.buffer,k.byteOffset,32),nv=new DataView(n.buffer,n.byteOffset,12);s[0]=0x61707865;s[1]=0x3320646e;s[2]=0x79622d32;s[3]=0x6b206574;for(let i=0;i<8;i++)s[4+i]=kv.getUint32(i*4,true);s[12]=cnt>>>0;for(let i=0;i<3;i++)s[13+i]=nv.getUint32(i*4,true);const x=new Uint32Array(s),rl=(v,n)=>((v<<n)|(v>>>(32-n)))>>>0,qr=(a,b,c,d)=>{x[a]=(x[a]+x[b])>>>0;x[d]=rl(x[d]^x[a],16);x[c]=(x[c]+x[d])>>>0;x[b]=rl(x[b]^x[c],12);x[a]=(x[a]+x[b])>>>0;x[d]=rl(x[d]^x[a],8);x[c]=(x[c]+x[d])>>>0;x[b]=rl(x[b]^x[c],7);};for(let i=0;i<10;i++){qr(0,4,8,12);qr(1,5,9,13);qr(2,6,10,14);qr(3,7,11,15);qr(0,5,10,15);qr(1,6,11,12);qr(2,7,8,13);qr(3,4,9,14);}const o=new Uint8Array(64),ov=new DataView(o.buffer);for(let i=0;i<16;i++)ov.setUint32(i*4,(x[i]+s[i])>>>0,true);return o;}
+function poly1305Tag(k,d){let r=0n,s=0n;for(let i=15;i>=0;i--)r=(r<<8n)|BigInt(k[i]);r&=0x0ffffffc0ffffffc0ffffffc0fffffffn;for(let i=31;i>=16;i--)s=(s<<8n)|BigInt(k[i]);const p=(1n<<130n)-5n;let a=0n;for(let o=0;o<d.length;o+=16){const e=Math.min(o+16,d.length);let n=0n;for(let i=e-1;i>=o;i--)n=(n<<8n)|BigInt(d[i]);n|=(1n<<BigInt((e-o)*8));a=((a+n)*r)%p;}a=(a+s)&((1n<<128n)-1n);const t=new Uint8Array(16);for(let i=0;i<16;i++){t[i]=Number(a&0xffn);a>>=8n;}return t;}
+function encryptSecret(ps,pt){const e=new TextEncoder(),k=sha256Bytes(e.encode('pd-fx-mobile-transport-v1:'+ps)),n=new Uint8Array(12);if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(n);else for(let i=0;i<12;i++)n[i]=Math.floor(Math.random()*256);const otk=chacha20Block(k,0,n).slice(0,32),p=e.encode(pt),ct=new Uint8Array(p.length);for(let i=0;i<p.length;i+=64){const ks=chacha20Block(k,1+(i>>>6),n);for(let j=0;j<64&&i+j<p.length;j++)ct[i+j]=p[i+j]^ks[j];}const pc=(16-(ct.length%16))%16,mi=new Uint8Array(ct.length+pc+16);mi.set(ct,0);const dv=new DataView(mi.buffer);dv.setUint32(ct.length+pc+8,ct.length>>>0,true);const tg=poly1305Tag(otk,mi),f=new Uint8Array(ct.length+16);f.set(ct,0);f.set(tg,ct.length);const b64=a=>btoa(String.fromCharCode(...a));return{nonce_b64:b64(n),ciphertext_b64:b64(f)};}
 
-    // State
-    let selectedJobId=null,activeSse=null,pinnedSfx=[],toastTimer=null,cachedMemoryData=null;
-    let currentMode=localStorage.getItem('pdfx_mode')||null,chatOpen=false;
+// ═══ State ═══
+let selJob=null,sse=null,pinned=[],toastTm=null,chatOn=false;
+let mode=localStorage.getItem('pdfx_mode')||null;
+const $=s=>document.getElementById(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-    function showToast(msg,kind='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className='toast '+kind;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.display='none';},3500);}
+function toast(m,k='ok'){const el=$('toast');el.textContent=m;el.className='toast '+k;el.style.display='block';clearTimeout(toastTm);toastTm=setTimeout(()=>{el.style.display='none'},3500)}
 
-    // Mode
-    function selectMode(mode){currentMode=mode;localStorage.setItem('pdfx_mode',mode);document.getElementById('modeOverlay').classList.add('hidden');document.getElementById('modeChip').textContent=mode==='antigravity'?'Antigravity':'API';document.getElementById('modeChip').className='chip '+(mode==='antigravity'?'chip-red':'chip-cyan');document.getElementById('statusMode').textContent='Mode: '+(mode==='antigravity'?'Antigravity':'Free API');}
-    if(!currentMode)document.getElementById('modeOverlay').classList.remove('hidden');else selectMode(currentMode);
+// ═══ Mode ═══
+function pickMode(m){mode=m;localStorage.setItem('pdfx_mode',m);$('modeOv').classList.add('gone');$('modePill').textContent=m==='antigravity'?'Antigravity':'API';$('modePill').className='pill '+(m==='antigravity'?'pill-accent':'pill-info')}
+if(!mode)$('modeOv').classList.remove('gone');else pickMode(mode);
 
-    // Nav
-    function switchTab(tab){document.querySelectorAll('.sidebar-btn[data-tab]').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const btn=document.querySelector('.sidebar-btn[data-tab="'+tab+'"]');if(btn)btn.classList.add('active');const view=document.getElementById('view-'+tab);if(view)view.classList.add('active');if(tab==='audio')loadSfxCatalog();if(tab==='vault')loadVaultStatus(true);}
-    document.querySelectorAll('.sidebar-btn[data-tab]').forEach(btn=>{btn.addEventListener('click',()=>{if(btn.dataset.tab)switchTab(btn.dataset.tab);});});
+// ═══ Nav ═══
+function go(v){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.view').forEach(el=>el.classList.remove('on'));const btn=document.querySelector('.nav-btn[data-v="'+v+'"]');if(btn)btn.classList.add('on');const view=$('v-'+v);if(view)view.classList.add('on');if(v==='audio')loadSfx();if(v==='vault')loadVault(true)}
+document.querySelectorAll('.nav-btn[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-    // Chat
-    function toggleChat(){chatOpen=!chatOpen;document.getElementById('chatPanel').classList.toggle('open',chatOpen);}
-    function sendChatMsg(){const input=document.getElementById('chatInput'),text=input.value.trim();if(!text)return;if(!selectedJobId)return showToast('Select a job first.','err');appendChat('user',text);input.value='';fetch('/api/jobs/'+encodeURIComponent(selectedJobId)+'/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'revise',text})}).then(r=>r.json()).then(d=>{if(d.error)appendChat('ai','Error: '+d.error);else appendChat('ai','Edit sent. Watching...');loadJobs();}).catch(e=>appendChat('ai','Failed: '+e.message));}
-    function appendChat(role,text){const el=document.getElementById('chatMessages'),now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});el.innerHTML+=`<div class="chat-msg ${role}"><div>${escapeHtml(text)}</div><div class="chat-msg-time">${now}</div></div>`;el.scrollTop=el.scrollHeight;}
+// ═══ Chat ═══
+function togChat(){chatOn=!chatOn;$('chatP').classList.toggle('on',chatOn)}
+function sendChat(){const inp=$('chatIn'),t=inp.value.trim();if(!t)return;if(!selJob)return toast('Select a job first','err');addMsg('u',t);inp.value='';fetch('/api/jobs/'+encodeURIComponent(selJob)+'/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'revise',text:t})}).then(r=>r.json()).then(d=>{if(d.error)addMsg('a','Error: '+d.error);else addMsg('a','Edit sent. Watching for results...');loadJobs()}).catch(e=>addMsg('a','Failed: '+e.message))}
+function addMsg(role,text){const el=$('chatBody'),now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});el.innerHTML+=`<div class="msg ${role}"><div>${esc(text)}</div><div class="msg-t">${now}</div></div>`;el.scrollTop=el.scrollHeight}
 
-    // User
-    const uidInput=document.getElementById('userId'),qUser=new URLSearchParams(location.search).get('userId');
-    if(qUser)uidInput.value=qUser;else if(localStorage.getItem('pdfx_uid'))uidInput.value=localStorage.getItem('pdfx_uid');
-    ['f_main','f_meme','f_shop','f_models','f_logo','f_refs','f_audio'].forEach(id=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('change',()=>{const c=document.getElementById('cnt_'+id),slot=el.closest('.slot'),files=el.files||[];if(c)c.textContent=files.length;if(slot)slot.classList.toggle('has-files',files.length>0);});});
+// ═══ Connect ═══
+let lanUrl=location.origin;
+function togConn(){const bar=$('connBar'),on=bar.classList.contains('on');bar.classList.toggle('on',!on);if(!on)fetch('/api/network-info').then(r=>r.json()).then(d=>{lanUrl=d.lan_url||location.origin;$('connText').innerHTML=`URL: <code>${lanUrl}</code> &middot; WhatsApp: ${d.wa_qr_enabled?'On':'Off'}`}).catch(()=>{})}
+$('copyUrl').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lanUrl);toast('Copied '+lanUrl)}catch{toast('Open '+lanUrl+' on phone')}});
 
-    async function loadBrand(){const uid=uidInput.value.trim()||'guest';localStorage.setItem('pdfx_uid',uid);try{const r=await fetch('/api/users/'+encodeURIComponent(uid)+'/brand-kit');if(r.ok){const k=await r.json();if(k.shop_name)document.getElementById('shopName').value=k.shop_name;if(k.phone)document.getElementById('phone').value=k.phone;if(k.handle)document.getElementById('handle').value=k.handle;if(k.address)document.getElementById('address').value=k.address;}}catch{}}
+// ═══ File slots ═══
+const uid=$('uid'),qU=new URLSearchParams(location.search).get('userId');
+if(qU)uid.value=qU;else if(localStorage.getItem('pdfx_uid'))uid.value=localStorage.getItem('pdfx_uid');
+['main','meme','shop','models','logo','refs','audio'].forEach(s=>{const el=$('f_'+s);if(!el)return;el.addEventListener('change',()=>{const ct=$('c_'+s),slot=el.closest('.slot'),n=(el.files||[]).length;if(ct)ct.textContent=n;if(slot)slot.classList.toggle('has',n>0)})});
 
-    // SSE
-    function attachSse(jobId){if(!jobId)return;if(activeSse)activeSse.close();activeSse=new EventSource('/api/jobs/'+encodeURIComponent(jobId)+'/events');activeSse.onopen=()=>{document.getElementById('sseStatus').textContent='LIVE';};activeSse.onerror=()=>{document.getElementById('sseStatus').textContent='SYNC';};activeSse.onmessage=()=>{loadJobs();loadStageDetails(jobId);};}
+async function loadBrand(){const u=uid.value.trim()||'guest';localStorage.setItem('pdfx_uid',u);try{const r=await fetch('/api/users/'+encodeURIComponent(u)+'/brand-kit');if(r.ok){const k=await r.json();if(k.shop_name)$('shop').value=k.shop_name;if(k.phone)$('phone').value=k.phone;if(k.handle)$('handle').value=k.handle;if(k.address)$('addr').value=k.address}}catch{}}
 
-    // Jobs
-    async function loadJobs(){const uid=uidInput.value.trim(),r=await fetch('/api/jobs'+(uid?'?userId='+encodeURIComponent(uid):'')),d=await r.json(),jobs=d.jobs||[];document.getElementById('jobsCountLabel').textContent=jobs.length;if(!selectedJobId&&jobs.length>0){selectedJobId=jobs[0].job_id;attachSse(selectedJobId);}document.getElementById('jobsList').innerHTML=jobs.slice(0,15).map(j=>{const done=j.status==='completed'&&j.output_video_path,live=['editing','rendering','normalizing','queued','ready_for_agent'].includes(j.status),sel=j.job_id===selectedJobId;return`<div class="job-row ${sel?'selected':''}" onclick="selectJob('${j.job_id}')"><div class="job-top"><span class="job-id">${j.job_id}</span><span class="chip ${done?'chip-green':(live?'chip-cyan':'chip-neutral')}">${j.status}</span></div><div class="job-msg">${escapeHtml(j.status_message||'')}</div></div>`;}).join('')||'<small style="color:var(--text-3)">No jobs yet.</small>';if(selectedJobId)loadStageDetails(selectedJobId);}
-    function selectJob(jobId){selectedJobId=jobId;attachSse(jobId);loadJobs();}
+// ═══ SSE ═══
+function attachSse(id){if(!id)return;if(sse)sse.close();sse=new EventSource('/api/jobs/'+encodeURIComponent(id)+'/events');sse.onopen=()=>{$('sseS').textContent='LIVE'};sse.onerror=()=>{$('sseS').textContent='SYNC'};sse.onmessage=()=>{loadJobs();loadStage(id)}}
 
-    async function loadStageDetails(jobId){document.getElementById('stageJobLabel').textContent=jobId;const[jr,pr]=await Promise.all([fetch('/api/jobs/'+encodeURIComponent(jobId)),fetch('/api/jobs/'+encodeURIComponent(jobId)+'/previews')]);if(!jr.ok)return;const jd=await jr.json(),job=jd.job,pd=pr.ok?await pr.json():{previews:[],logs:[]},imgs=(pd.previews||[]).filter(x=>x.kind==='image'),vids=(pd.previews||[]).filter(x=>x.kind==='video'),stage=document.getElementById('stageBox'),dlBtn=document.getElementById('finalDownloadBtn');if(job.status==='completed'&&job.output_video_path){const url='/api/jobs/'+encodeURIComponent(jobId)+'/download';stage.innerHTML=`<video controls playsinline src="${url}" style="width:100%;max-height:460px;"></video>`;dlBtn.href=url;dlBtn.style.display='inline-flex';}else if(vids.length>0){stage.innerHTML=`<video controls playsinline src="${vids[0].url}" style="width:100%;max-height:460px;"></video>`;dlBtn.style.display='none';}else{stage.innerHTML=`<div class="stage-empty"><span class="chip ${['editing','rendering'].includes(job.status)?'chip-cyan':'chip-neutral'}">${job.status}</span><p style="margin-top:8px;">${escapeHtml(job.status_message||'Preparing...')}</p></div>`;dlBtn.style.display='none';}document.getElementById('filmstrip').innerHTML=imgs.map(i=>`<img src="${i.url}" alt="frame"/>`).join('')||'<small style="color:var(--text-3);font-size:10px;">Frames appear as scenes are built.</small>';document.getElementById('liveConsole').textContent=(pd.logs||[]).map(l=>`[${l.created_at.slice(11,19)}] ${l.message}`).join('\n')||'Waiting for logs...';}
+// ═══ Jobs ═══
+async function loadJobs(){const u=uid.value.trim(),r=await fetch('/api/jobs'+(u?'?userId='+encodeURIComponent(u):'')),d=await r.json(),list=d.jobs||[];$('qCt').textContent=list.length;if(!selJob&&list.length)selJob=list[0].job_id,attachSse(selJob);$('jobs').innerHTML=list.slice(0,15).map(j=>{const done=j.status==='completed'&&j.output_video_path,live=['editing','rendering','normalizing','queued','ready_for_agent'].includes(j.status),sel=j.job_id===selJob;return`<div class="job ${sel?'sel':''}" onclick="pickJob('${j.job_id}')"><div class="job-top"><span class="job-id">${j.job_id}</span><span class="pill ${done?'pill-ok':(live?'pill-accent':'pill-muted')}">${j.status}</span></div><div class="job-msg">${esc(j.status_message||'')}</div></div>`}).join('')||'<small style="color:var(--t3)">No jobs yet.</small>';if(selJob)loadStage(selJob)}
+function pickJob(id){selJob=id;attachSse(id);loadJobs()}
 
-    async function sendActiveCommand(action){if(!selectedJobId)return showToast('Select a job first.','err');const text=action==='revise'?document.getElementById('remoteCmdInput').value.trim():null;if(action==='revise'&&!text)return showToast('Enter an instruction.','err');const r=await fetch('/api/jobs/'+encodeURIComponent(selectedJobId)+'/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,text})}),d=await r.json();if(!r.ok)return showToast(d.error||'Failed','err');if(action==='revise'){document.getElementById('remoteCmdInput').value='';showToast('Edit sent!','ok');}if(action==='start_player'&&d.player_url){window.open(d.player_url,'_blank');showToast('Player: '+d.player_url,'ok');}if(action==='open_hyperframes_app')showToast(d.ok?(d.message||'Opened HyperFrames'):(d.stderr||d.message||'Failed'),d.ok?'ok':'err');if(action==='resume')showToast('Resumed!','ok');loadJobs();}
+async function loadStage(id){$('stageLabel').textContent=id;const[jr,pr]=await Promise.all([fetch('/api/jobs/'+encodeURIComponent(id)),fetch('/api/jobs/'+encodeURIComponent(id)+'/previews')]);if(!jr.ok)return;const jd=await jr.json(),job=jd.job,pd=pr.ok?await pr.json():{previews:[],logs:[]},imgs=(pd.previews||[]).filter(x=>x.kind==='image'),vids=(pd.previews||[]).filter(x=>x.kind==='video'),box=$('stageBox'),dl=$('dlBtn');if(job.status==='completed'&&job.output_video_path){const url='/api/jobs/'+encodeURIComponent(id)+'/download';box.innerHTML=`<video controls playsinline src="${url}" style="width:100%;max-height:440px"></video>`;dl.href=url;dl.style.display='inline-flex'}else if(vids.length){box.innerHTML=`<video controls playsinline src="${vids[0].url}" style="width:100%;max-height:440px"></video>`;dl.style.display='none'}else{box.innerHTML=`<div class="stage-empty"><span class="pill ${['editing','rendering'].includes(job.status)?'pill-accent':'pill-muted'}">${job.status}</span><p style="margin-top:8px">${esc(job.status_message||'Preparing...')}</p></div>`;dl.style.display='none'}$('filmstrip').innerHTML=imgs.map(i=>`<img src="${i.url}" alt="frame"/>`).join('')||'<small style="color:var(--t3);font-size:11px">Frames appear as scenes build.</small>';$('console').textContent=(pd.logs||[]).map(l=>`[${l.created_at.slice(11,19)}] ${l.message}`).join('\n')||'Waiting for telemetry...'}
 
-    // Upload
-    document.getElementById('uploadForm').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('submitBtn'),wrap=document.getElementById('upProgWrap'),fill=document.getElementById('upProgFill'),label=document.getElementById('upProgLabel'),spd=document.getElementById('upSpeedLabel');btn.disabled=true;wrap.classList.add('show');fill.style.width='5%';try{const initRes=await fetch('/api/jobs/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uidInput.value.trim(),shopName:document.getElementById('shopName').value,phone:document.getElementById('phone').value,handle:document.getElementById('handle').value,address:document.getElementById('address').value,prompt:document.getElementById('prompt').value,aspectRatio:document.getElementById('aspectRatio').value,stylePack:document.getElementById('stylePack').value,selectedSfx:pinnedSfx.map(s=>({path:s.path,kind:s.kind}))})});const initData=await initRes.json();if(!initRes.ok)throw new Error(initData.error||'Init failed');const jobId=initData.job.job_id;selectedJobId=jobId;attachSse(jobId);const queueFiles=[];[['main','f_main'],['meme','f_meme'],['shop_images','f_shop'],['models','f_models'],['logo','f_logo'],['references','f_refs'],['audio','f_audio']].forEach(([slot,id])=>{const el=document.getElementById(id),files=(el&&el.files)?el.files:[];for(const f of files)queueFiles.push({slot,file:f});});const totalBytes=queueFiles.reduce((a,b)=>a+b.file.size,0)||1;let uploadedBytes=0;const startTs=performance.now();const uploadOne=item=>new Promise((resolve,reject)=>{const fd=new FormData();fd.append(item.slot,item.file,item.file.name);const xhr=new XMLHttpRequest();let lastLoaded=0;xhr.open('POST','/api/jobs/'+encodeURIComponent(jobId)+'/assets');xhr.upload.onprogress=ev=>{if(!ev.lengthComputable)return;uploadedBytes+=(ev.loaded-lastLoaded);lastLoaded=ev.loaded;const pct=Math.min(96,Math.round((uploadedBytes/totalBytes)*100)),mbps=(uploadedBytes/(1024*1024))/Math.max(0.1,(performance.now()-startTs)/1000);fill.style.width=pct+'%';label.textContent=`Uploading ${queueFiles.length} file(s)... ${pct}%`;spd.textContent=`${mbps.toFixed(1)} MB/s`;};xhr.onload=()=>xhr.status<300?resolve():reject(new Error(xhr.responseText));xhr.onerror=()=>reject(new Error('Network error'));xhr.send(fd);});for(let i=0;i<queueFiles.length;i+=3)await Promise.all(queueFiles.slice(i,i+3).map(uploadOne));fill.style.width='100%';label.textContent='Launching pipeline...';await fetch('/api/jobs/'+encodeURIComponent(jobId)+'/start',{method:'POST'});e.target.reset();['f_main','f_meme','f_shop','f_models','f_logo','f_refs','f_audio'].forEach(id=>{const c=document.getElementById('cnt_'+id);if(c)c.textContent='0';const el=document.getElementById(id);if(el&&el.closest('.slot'))el.closest('.slot').classList.remove('has-files');});pinnedSfx=[];renderPinnedSfx();showToast('Job '+jobId+' launched!','ok');loadBrand();loadJobs();}catch(err){showToast('Error: '+err.message,'err');}finally{btn.disabled=false;setTimeout(()=>{wrap.classList.remove('show');},1200);}});
+async function sendCmd(a){if(!selJob)return toast('Select a job first','err');const text=a==='revise'?$('cmdIn').value.trim():null;if(a==='revise'&&!text)return toast('Enter an instruction','err');const r=await fetch('/api/jobs/'+encodeURIComponent(selJob)+'/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:a,text})}),d=await r.json();if(!r.ok)return toast(d.error||'Failed','err');if(a==='revise'){$('cmdIn').value='';toast('Edit sent!','ok')}if(a==='start_player'&&d.player_url){window.open(d.player_url,'_blank');toast('Player: '+d.player_url)}if(a==='open_hyperframes_app')toast(d.ok?(d.message||'Opened HyperFrames'):(d.stderr||d.message||'Failed'),d.ok?'ok':'err');if(a==='resume')toast('Resumed!');loadJobs()}
 
-    // SFX
-    function renderPinnedSfx(){document.getElementById('pinnedSfxRow').innerHTML=pinnedSfx.map((s,i)=>`<span class="sfx-chip"><span class="mono">${escapeHtml(s.kind)}</span> ${escapeHtml(s.name)} <a href="#" onclick="pinnedSfx.splice(${i},1);renderPinnedSfx();return false;">&times;</a></span>`).join('');}
-    let cachedLanUrl=location.origin;
-    function toggleConnectBar(){const bar=document.getElementById('connectBar'),open=bar.classList.contains('open');bar.classList.toggle('open',!open);if(!open)fetch('/api/network-info').then(r=>r.json()).then(d=>{cachedLanUrl=d.lan_url||location.origin;document.getElementById('connectLanText').innerHTML=`URL: <code>${cachedLanUrl}</code> &middot; WhatsApp QR: ${d.wa_qr_enabled?'On':'Off'}`;}).catch(()=>{});}
-    document.getElementById('copyLanBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cachedLanUrl);showToast('Copied '+cachedLanUrl,'ok');}catch{showToast('Open '+cachedLanUrl+' on phone','ok');}});
+// ═══ Upload ═══
+$('upForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('goBtn'),wrap=$('pWrap'),fill=$('pFill'),lbl=$('pLabel'),spd=$('pSpeed');btn.disabled=true;wrap.classList.add('on');fill.style.width='5%';try{const init=await fetch('/api/jobs/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid.value.trim(),shopName:$('shop').value,phone:$('phone').value,handle:$('handle').value,address:$('addr').value,prompt:$('prompt').value,aspectRatio:$('ratio').value,stylePack:$('tpl').value,selectedSfx:pinned.map(s=>({path:s.path,kind:s.kind}))})});const id=(await init.json()).job?.job_id;if(!id)throw new Error('Init failed');selJob=id;attachSse(id);const q=[];[['main','f_main'],['meme','f_meme'],['shop_images','f_shop'],['models','f_models'],['logo','f_logo'],['references','f_refs'],['audio','f_audio']].forEach(([sl,fid])=>{const el=$(fid);if(!el||!el.files)return;for(const f of el.files)q.push({slot:sl,file:f})});const tot=q.reduce((a,b)=>a+b.file.size,0)||1;let up=0;const t0=performance.now();const one=it=>new Promise((res,rej)=>{const fd=new FormData();fd.append(it.slot,it.file,it.file.name);const xhr=new XMLHttpRequest();let last=0;xhr.open('POST','/api/jobs/'+encodeURIComponent(id)+'/assets');xhr.upload.onprogress=ev=>{if(!ev.lengthComputable)return;up+=(ev.loaded-last);last=ev.loaded;const pct=Math.min(96,Math.round(up/tot*100)),mb=(up/1048576)/Math.max(.1,(performance.now()-t0)/1000);fill.style.width=pct+'%';lbl.textContent=`Uploading ${q.length} file(s)... ${pct}%`;spd.textContent=`${mb.toFixed(1)} MB/s`};xhr.onload=()=>xhr.status<300?res():rej(new Error(xhr.responseText));xhr.onerror=()=>rej(new Error('Network error'));xhr.send(fd)});for(let i=0;i<q.length;i+=3)await Promise.all(q.slice(i,i+3).map(one));fill.style.width='100%';lbl.textContent='Launching pipeline...';await fetch('/api/jobs/'+encodeURIComponent(id)+'/start',{method:'POST'});e.target.reset();['main','meme','shop','models','logo','refs','audio'].forEach(s=>{const c=$('c_'+s);if(c)c.textContent='0';const el=$('f_'+s);if(el&&el.closest('.slot'))el.closest('.slot').classList.remove('has')});pinned=[];renderPins();toast('Job '+id+' launched!');loadBrand();loadJobs()}catch(err){toast('Error: '+err.message,'err')}finally{btn.disabled=false;setTimeout(()=>{wrap.classList.remove('on')},1200)}});
 
-    // Memory
-    async function toggleAgentMemory(){const d=document.getElementById('memoryDrawer');if(d.classList.contains('open')){d.classList.remove('open');return;}d.classList.add('open');await fetchAndRenderMemory();}
-    async function fetchAndRenderMemory(){const uid=uidInput.value.trim()||'guest';try{const r=await fetch('/api/users/'+encodeURIComponent(uid)+'/memory');if(!r.ok)return;const m=await r.json();cachedMemoryData=m;const prefs=m.preferences||[],listEl=document.getElementById('memoryEditorList');if(!prefs.length){listEl.innerHTML='<small style="color:var(--text-3)">No rules yet.</small>';}else{listEl.innerHTML=prefs.map(p=>{const kE=escapeHtml(p.k),vE=escapeHtml(p.v);return`<div class="mem-row"><input class="mono" value="${kE}" readonly /><input id="mem_edit_${kE}" value="${vE}" /><div style="display:flex;gap:4px;"><button class="btn btn-cyan" type="button" onclick="updateMemoryRule('${kE}')">Save</button><button class="btn btn-danger" type="button" onclick="deleteMemoryRule('${kE}')">&times;</button></div></div>`;}).join('');}document.getElementById('memFilePathNote').textContent='workspaces/memory/'+uid+'.json';}catch{showToast('Could not load memory.','err');}}
-    async function saveMemoryRule(){const uid=uidInput.value.trim()||'guest',key=document.getElementById('memKey').value.trim()||'pref',value=document.getElementById('memVal').value.trim();if(!value)return showToast('Enter a value.','err');const r=await fetch('/api/users/'+encodeURIComponent(uid)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});if(r.ok){document.getElementById('memKey').value='';document.getElementById('memVal').value='';showToast('Saved!','ok');await fetchAndRenderMemory();}}
-    async function updateMemoryRule(key){const uid=uidInput.value.trim()||'guest',el=document.getElementById('mem_edit_'+key);if(!el)return;const r=await fetch('/api/users/'+encodeURIComponent(uid)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value:el.value.trim()})});if(r.ok)showToast('Updated '+key,'ok');}
-    async function deleteMemoryRule(key){const uid=uidInput.value.trim()||'guest';const r=await fetch('/api/users/'+encodeURIComponent(uid)+'/memory/'+encodeURIComponent(key),{method:'DELETE'});if(r.ok){showToast('Deleted '+key,'ok');await fetchAndRenderMemory();}}
-    async function importMemoryFromFile(inputEl){if(!inputEl.files||!inputEl.files.length)return;const file=inputEl.files[0],uid=uidInput.value.trim()||'guest';try{const text=await file.text();let prefs=[];if(file.name.toLowerCase().endsWith('.json')){const parsed=JSON.parse(text);if(Array.isArray(parsed.preferences))prefs=parsed.preferences.map(p=>({k:String(p.k||p.key||'rule'),v:String(p.v||p.value||'')}));else if(typeof parsed==='object'&&parsed)prefs=Object.entries(parsed).map(([k,v])=>({k,v:typeof v==='string'?v:JSON.stringify(v)}));}else{prefs=[{k:'imported',v:text.slice(0,600).trim()}];}const r=await fetch('/api/users/'+encodeURIComponent(uid)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:prefs})});if(!r.ok)throw new Error('Failed');document.getElementById('memoryDrawer').classList.add('open');showToast('Imported '+prefs.length+' rule(s)!','ok');await fetchAndRenderMemory();}catch(err){showToast('Import error: '+err.message,'err');}finally{inputEl.value='';}}
-    async function exportMemoryToFile(){const uid=uidInput.value.trim()||'guest',r=await fetch('/api/users/'+encodeURIComponent(uid)+'/memory');if(!r.ok)return showToast('Export failed.','err');const data=await r.json(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=uid+'-memory.json';a.click();URL.revokeObjectURL(a.href);}
+// ═══ SFX ═══
+function renderPins(){$('pinRow').innerHTML=pinned.map((s,i)=>`<span class="sfx-pin"><span style="font-family:var(--mono);font-size:10px">${esc(s.kind)}</span> ${esc(s.name)} <a href="#" onclick="pinned.splice(${i},1);renderPins();return false">&times;</a></span>`).join('')}
 
-    // SFX Library
-    async function uploadCustomSfx(){const fileEl=document.getElementById('sfxUploadFile');if(!fileEl.files||!fileEl.files.length)return showToast('Choose audio file.','err');const fd=new FormData();fd.append('kind',document.getElementById('sfxUploadKind').value);fd.append('category',document.getElementById('sfxUploadCat').value);fd.append('file',fileEl.files[0],fileEl.files[0].name);const r=await fetch('/api/sfx/upload',{method:'POST',body:fd}),d=await r.json();if(!r.ok)return showToast(d.error||'Failed','err');fileEl.value='';showToast('Added '+d.name,'ok');loadSfxCatalog();}
-    async function loadSfxCatalog(){const q=document.getElementById('sfxSearch').value.trim(),kind=document.getElementById('sfxKind').value,r=await fetch(`/api/sfx?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}&limit=60`),d=await r.json(),items=d.items||[];document.getElementById('sfxList').innerHTML=items.map(it=>{const safeJson=JSON.stringify({name:it.name,kind:it.kind,path:it.path}).replace(/"/g,'&quot;');return`<div class="sfx-card"><div class="sfx-card-top"><span class="sfx-card-name">${escapeHtml(it.name)}</span><span class="chip chip-neutral">${escapeHtml(it.category)}</span></div><audio controls preload="none" src="/api/sfx/file/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.name)}" style="width:100%;height:32px;"></audio><button class="btn btn-cyan" type="button" onclick="pinnedSfx.push(JSON.parse(this.dataset.item));renderPinnedSfx();showToast('Pinned!','ok');" data-item="${safeJson}">Pin to Reel</button></div>`;}).join('')||'<small style="color:var(--text-3)">No audio found.</small>';}
+async function upSfx(){const f=$('sfxFile');if(!f.files||!f.files.length)return toast('Choose audio file','err');const fd=new FormData();fd.append('kind',$('sfxKind').value);fd.append('category',$('sfxCat').value);fd.append('file',f.files[0],f.files[0].name);const r=await fetch('/api/sfx/upload',{method:'POST',body:fd}),d=await r.json();if(!r.ok)return toast(d.error||'Failed','err');f.value='';toast('Added '+d.name);loadSfx()}
+async function loadSfx(){const q=$('sfxQ').value.trim(),k=$('sfxFilt').value,r=await fetch(`/api/sfx?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(k)}&limit=60`),d=await r.json(),items=d.items||[];$('sfxList').innerHTML=items.map(it=>{const j=JSON.stringify({name:it.name,kind:it.kind,path:it.path}).replace(/"/g,'&quot;');return`<div class="sfx-card"><div class="sfx-card-h"><span class="sfx-name">${esc(it.name)}</span><span class="pill pill-muted">${esc(it.category)}</span></div><audio controls preload="none" src="/api/sfx/file/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.name)}" style="width:100%;height:32px"></audio><button class="btn btn-ok btn-sm" onclick="pinned.push(JSON.parse(this.dataset.i));renderPins();toast('Pinned!')" data-i="${j}">Pin to Reel</button></div>`}).join('')||'<small style="color:var(--t3)">No audio found.</small>'}
 
-    // Vault
-    function renderVault(data){if(data.key_fingerprint)document.getElementById('vaultFingerprint').value=data.key_fingerprint;const list=data.providers||[];document.getElementById('vaultCards').innerHTML=list.map(p=>{const cls=p.live_status==='active'||p.live_status==='configured'?'chip-green':(p.live_status==='low_credits'||p.live_status==='quota_low'?'chip-amber':'chip-red'),badge=p.balance_or_quota||p.live_status;return`<div class="vault-card"><div class="vault-card-top"><span class="vault-label">${escapeHtml(p.label)}</span><span class="chip ${cls}">${escapeHtml(p.live_status)}</span></div><div class="vault-meta">${escapeHtml(p.free_tier_note||'')} ${p.signup_url?`<a href="${p.signup_url}" target="_blank" style="color:var(--cyan);text-decoration:none;">Get Key &nearr;</a>`:''}</div><div class="vault-meta">Key: <code>${escapeHtml(p.masked_preview)}</code> &middot; <strong style="color:var(--amber)">${escapeHtml(badge)}</strong></div><div class="vault-key-row"><input id="tok_${p.id}" type="password" placeholder="New ${p.env_var}..." /><button class="btn btn-cyan" type="button" onclick="rotateEncryptedKey('${p.id}')">Save</button></div></div>`;}).join('');}
-    async function loadVaultStatus(autoCheck=false){const r=await fetch('/api/settings/vault');if(r.ok)renderVault(await r.json());if(autoCheck)checkLiveVaultBalances();}
-    async function checkLiveVaultBalances(){const r=await fetch('/api/settings/vault/check',{method:'POST'});if(r.ok)renderVault(await r.json());}
-    async function rotateEncryptedKey(pid){const secret=document.getElementById('vaultPairingSecret').value,val=document.getElementById('tok_'+pid).value.trim();if(!val)return showToast('Paste token first.','err');const enc=encryptSecretForLaptop(secret,val),r=await fetch('/api/settings/vault/rotate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider_id:pid,nonce_b64:enc.nonce_b64,ciphertext_b64:enc.ciphertext_b64})}),d=await r.json();if(!r.ok)return showToast(d.error||'Failed','err');document.getElementById('tok_'+pid).value='';showToast('Saved '+pid+'!','ok');checkLiveVaultBalances();}
+// ═══ Vault ═══
+function renderVault(d){if(d.key_fingerprint)$('vFp').value=d.key_fingerprint;const list=d.providers||[];$('vCards').innerHTML=list.map(p=>{const cls=p.live_status==='active'||p.live_status==='configured'?'pill-ok':(p.live_status==='low_credits'||p.live_status==='quota_low'?'pill-accent':'pill-muted'),badge=p.balance_or_quota||p.live_status;return`<div class="vc"><div class="vc-top"><span class="vc-name">${esc(p.label)}</span><span class="pill ${cls}">${esc(p.live_status)}</span></div><div class="vc-meta">${esc(p.free_tier_note||'')} ${p.signup_url?`<a href="${p.signup_url}" target="_blank" style="color:var(--info);text-decoration:none">Get Key &nearr;</a>`:''}</div><div class="vc-meta">Key: <code style="font-family:var(--mono)">${esc(p.masked_preview)}</code> &middot; <strong style="color:var(--accent)">${esc(badge)}</strong></div><div class="vc-row"><input id="tok_${p.id}" type="password" placeholder="New ${p.env_var}..." style="border-radius:99px;padding:8px 14px"/><button class="btn btn-primary btn-sm" onclick="rotateKey('${p.id}')">Save</button></div></div>`}).join('')}
+async function loadVault(auto=false){const r=await fetch('/api/settings/vault');if(r.ok)renderVault(await r.json());if(auto)checkBal()}
+async function checkBal(){const r=await fetch('/api/settings/vault/check',{method:'POST'});if(r.ok)renderVault(await r.json())}
+async function rotateKey(pid){const sec=$('vSec').value,val=$('tok_'+pid).value.trim();if(!val)return toast('Paste token first','err');const enc=encryptSecret(sec,val),r=await fetch('/api/settings/vault/rotate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider_id:pid,nonce_b64:enc.nonce_b64,ciphertext_b64:enc.ciphertext_b64})}),d=await r.json();if(!r.ok)return toast(d.error||'Failed','err');$('tok_'+pid).value='';toast('Saved '+pid+'!');checkBal()}
 
-    // Init
-    function refreshAll(){loadBrand();loadJobs();}
-    uidInput.addEventListener('change',refreshAll);
-    refreshAll();
-    setInterval(loadJobs,8000);
-  </script>
+// ═══ Memory ═══
+function togMem(){$('memDraw').classList.toggle('on')}
+async function fetchMem(){const u=uid.value.trim()||'guest';try{const r=await fetch('/api/users/'+encodeURIComponent(u)+'/memory');if(!r.ok)return;const m=await r.json(),prefs=m.preferences||[],el=$('memList');el.innerHTML=prefs.length?prefs.map(p=>{const kE=esc(p.k),vE=esc(p.v);return`<div class="mem-r"><input value="${kE}" readonly style="font:12px var(--mono)"/><input id="me_${kE}" value="${vE}" style="font-size:12px"/><div style="display:flex;gap:4px"><button class="btn btn-ok btn-sm" onclick="updMem('${kE}')">Save</button><button class="btn btn-sm" style="color:var(--err)" onclick="delMem('${kE}')">&times;</button></div></div>`}).join(''):'<small style="color:var(--t3)">No rules yet.</small>';$('memPath').textContent='workspaces/memory/'+u+'.json'}catch{toast('Memory load failed','err')}}
+async function saveMem(){const u=uid.value.trim()||'guest',k=$('memK').value.trim()||'pref',v=$('memV').value.trim();if(!v)return toast('Enter a value','err');await fetch('/api/users/'+encodeURIComponent(u)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k,value:v})});$('memK').value='';$('memV').value='';toast('Saved!');fetchMem()}
+async function updMem(k){const u=uid.value.trim()||'guest',el=$('me_'+k);if(!el)return;await fetch('/api/users/'+encodeURIComponent(u)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k,value:el.value.trim()})});toast('Updated '+k)}
+async function delMem(k){const u=uid.value.trim()||'guest';await fetch('/api/users/'+encodeURIComponent(u)+'/memory/'+encodeURIComponent(k),{method:'DELETE'});toast('Deleted '+k);fetchMem()}
+async function impMemFile(inp){if(!inp.files||!inp.files.length)return;const f=inp.files[0],u=uid.value.trim()||'guest';try{const text=await f.text();let prefs=[];if(f.name.toLowerCase().endsWith('.json')){const p=JSON.parse(text);if(Array.isArray(p.preferences))prefs=p.preferences.map(x=>({k:String(x.k||x.key||'rule'),v:String(x.v||x.value||'')}));else if(typeof p==='object'&&p)prefs=Object.entries(p).map(([k,v])=>({k,v:typeof v==='string'?v:JSON.stringify(v)}))}else prefs=[{k:'imported',v:text.slice(0,600).trim()}];await fetch('/api/users/'+encodeURIComponent(u)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:prefs})});$('memDraw').classList.add('on');toast('Imported '+prefs.length+' rule(s)!');fetchMem()}catch(err){toast('Import error: '+err.message,'err')}finally{inp.value=''}}
+async function expMem(){const u=uid.value.trim()||'guest',r=await fetch('/api/users/'+encodeURIComponent(u)+'/memory');if(!r.ok)return toast('Export failed','err');const d=await r.json(),blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=u+'-memory.json';a.click();URL.revokeObjectURL(a.href)}
+
+// ═══ Init ═══
+function refreshAll(){loadBrand();loadJobs()}
+uid.addEventListener('change',refreshAll);
+refreshAll();
+setInterval(loadJobs,8000);
+</script>
 </body>
 </html>
