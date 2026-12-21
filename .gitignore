@@ -9,6 +9,7 @@
 *.db-wal
 *.db-shm
 workspaces/
+sound-sfx/
 auth_info_baileys/
 whatsapp-qr/node_modules/
 whatsapp-qr/auth_info_baileys/
