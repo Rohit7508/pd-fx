@@ -211,6 +211,25 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
 .info-box strong{color:var(--info)}
 .pair-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
 
+/* ── Cloud ── */
+.cloud-lay{padding:20px 24px}
+.cloud-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.cloud-toolbar select{flex:0 1 140px}
+.cloud-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.cloud-item{background:var(--s1);border:1px solid var(--b);border-radius:var(--r);padding:14px;display:flex;align-items:center;gap:12px;transition:border-color .15s var(--ease)}
+.cloud-item:hover{border-color:var(--b2)}
+.cloud-icon{width:36px;height:36px;border-radius:var(--rs);display:grid;place-items:center;font-size:16px;flex-shrink:0}
+.cloud-icon.vid{background:var(--ag);color:var(--accent)}
+.cloud-icon.aud{background:var(--infog);color:var(--info)}
+.cloud-icon.img{background:var(--okg);color:var(--ok)}
+.cloud-icon.other{background:var(--s2);color:var(--t3)}
+.cloud-info{flex:1;min-width:0}
+.cloud-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloud-size{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.cloud-actions{display:flex;gap:4px}
+.cloud-empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--t3);font-size:13px}
+.cloud-status-bar{display:flex;gap:12px;align-items:center;margin-bottom:16px;font-size:12px;color:var(--t2)}
+
 /* ── Memory ── */
 .mem{display:none;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--b)}
 .mem.on{display:grid}
@@ -289,6 +308,7 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
       <button class="nav-btn on" data-v="studio">Studio</button>
       <button class="nav-btn" data-v="audio">Sound</button>
       <button class="nav-btn" data-v="vault">Vault</button>
+      <button class="nav-btn" data-v="cloud">Cloud</button>
     </nav>
     <div class="top-r">
       <button class="btn btn-ghost btn-sm" onclick="togConn()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg> Phone</button>
@@ -427,6 +447,41 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
         <div id="vCards" class="vault-grid"><small style="color:var(--t3)">Loading providers...</small></div>
       </div>
     </section>
+
+    <!-- Cloud -->
+    <section id="v-cloud" class="view">
+      <div class="cloud-lay">
+        <div class="section">
+          <div class="sh"><span class="sh-title">Cloud Storage</span><span style="font:500 11px var(--mono);color:var(--t3)">Cloudflare R2</span></div>
+          <div id="cloudStatus" class="cloud-status-bar">
+            <span id="cloudDot" class="pill pill-muted">Checking...</span>
+            <span id="cloudCount" style="font-family:var(--mono)"></span>
+          </div>
+          <div class="cloud-toolbar">
+            <select id="cloudPrefix" onchange="loadCloud()">
+              <option value="">All Files</option>
+              <option value="media/">Media</option>
+              <option value="templates/">Templates</option>
+              <option value="sfx/">Sound Effects</option>
+              <option value="memes/">Memes</option>
+              <option value="references/">References</option>
+            </select>
+            <input type="file" id="cloudFile" multiple style="flex:1 1 200px"/>
+            <select id="cloudFolder">
+              <option value="media/">media/</option>
+              <option value="templates/">templates/</option>
+              <option value="sfx/">sfx/</option>
+              <option value="memes/">memes/</option>
+              <option value="references/">references/</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="uploadCloud()">Upload</button>
+            <button class="btn btn-ghost btn-sm" onclick="loadCloud()">Refresh</button>
+          </div>
+          <div id="cloudUpProg" style="display:none"><div class="prog"><div class="prog-fill shimmer" id="cloudProgBar" style="width:0%"></div></div><small id="cloudUpText" style="color:var(--t3);font-size:11px"></small></div>
+        </div>
+        <div id="cloudGrid" class="cloud-grid"><small class="cloud-empty">Loading...</small></div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -449,7 +504,7 @@ function pickMode(m){mode=m;localStorage.setItem('pdfx_mode',m);$('modeOv').clas
 if(!mode)$('modeOv').classList.remove('gone');else pickMode(mode);
 
 // ═══ Nav ═══
-function go(v){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.view').forEach(el=>el.classList.remove('on'));const btn=document.querySelector('.nav-btn[data-v="'+v+'"]');if(btn)btn.classList.add('on');const view=$('v-'+v);if(view)view.classList.add('on');if(v==='audio')loadSfx();if(v==='vault')loadVault(true)}
+function go(v){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.view').forEach(el=>el.classList.remove('on'));const btn=document.querySelector('.nav-btn[data-v="'+v+'"]');if(btn)btn.classList.add('on');const view=$('v-'+v);if(view)view.classList.add('on');if(v==='audio')loadSfx();if(v==='vault')loadVault(true);if(v==='cloud')loadCloud()}
 document.querySelectorAll('.nav-btn[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
 // ═══ Chat ═══
@@ -503,6 +558,71 @@ async function updMem(k){const u=uid.value.trim()||'guest',el=$('me_'+k);if(!el)
 async function delMem(k){const u=uid.value.trim()||'guest';await fetch('/api/users/'+encodeURIComponent(u)+'/memory/'+encodeURIComponent(k),{method:'DELETE'});toast('Deleted '+k);fetchMem()}
 async function impMemFile(inp){if(!inp.files||!inp.files.length)return;const f=inp.files[0],u=uid.value.trim()||'guest';try{const text=await f.text();let prefs=[];if(f.name.toLowerCase().endsWith('.json')){const p=JSON.parse(text);if(Array.isArray(p.preferences))prefs=p.preferences.map(x=>({k:String(x.k||x.key||'rule'),v:String(x.v||x.value||'')}));else if(typeof p==='object'&&p)prefs=Object.entries(p).map(([k,v])=>({k,v:typeof v==='string'?v:JSON.stringify(v)}))}else prefs=[{k:'imported',v:text.slice(0,600).trim()}];await fetch('/api/users/'+encodeURIComponent(u)+'/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:prefs})});$('memDraw').classList.add('on');toast('Imported '+prefs.length+' rule(s)!');fetchMem()}catch(err){toast('Import error: '+err.message,'err')}finally{inp.value=''}}
 async function expMem(){const u=uid.value.trim()||'guest',r=await fetch('/api/users/'+encodeURIComponent(u)+'/memory');if(!r.ok)return toast('Export failed','err');const d=await r.json(),blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=u+'-memory.json';a.click();URL.revokeObjectURL(a.href)}
+
+// ═══ Cloud R2 ═══
+function fmtSize(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';if(b<1073741824)return(b/1048576).toFixed(1)+' MB';return(b/1073741824).toFixed(2)+' GB'}
+function fileIcon(key){const ext=(key.split('.').pop()||'').toLowerCase();if(['mp4','mov','webm','mkv','avi'].includes(ext))return['vid','&#9654;'];if(['mp3','wav','m4a','ogg','flac'].includes(ext))return['aud','&#9835;'];if(['jpg','jpeg','png','webp','gif'].includes(ext))return['img','&#9633;'];return['other','&#128196;']}
+
+async function loadCloud(){
+  try{
+    const sr=await fetch('/api/cloud/status');const st=await sr.json();
+    $('cloudDot').textContent=st.connected?'Connected':'Not configured';
+    $('cloudDot').className='pill '+(st.connected?'pill-ok':'pill-muted');
+    if(!st.connected){$('cloudGrid').innerHTML='<div class="cloud-empty">R2 not configured. Add PD_FX_R2_ACCOUNT_ID, PD_FX_R2_ACCESS_KEY_ID, PD_FX_R2_SECRET_ACCESS_KEY to your .env file.<br><br><a href="https://dash.cloudflare.com" target="_blank" style="color:var(--info)">Open Cloudflare Dashboard &nearr;</a></div>';return}
+    const prefix=$('cloudPrefix').value;
+    const r=await fetch('/api/cloud/list?prefix='+encodeURIComponent(prefix));
+    if(!r.ok){$('cloudGrid').innerHTML='<div class="cloud-empty">Failed to list files</div>';return}
+    const d=await r.json();
+    $('cloudCount').textContent=d.count+' file'+(d.count!==1?'s':'');
+    if(!d.objects||d.objects.length===0){$('cloudGrid').innerHTML='<div class="cloud-empty">No files'+(prefix?' in '+prefix:'')+'. Upload some media to get started.</div>';return}
+    let total=0;
+    $('cloudGrid').innerHTML=d.objects.map(o=>{
+      total+=o.size;
+      const[cls,ico]=fileIcon(o.key);
+      const name=o.key.split('/').pop()||o.key;
+      return`<div class="cloud-item"><div class="cloud-icon ${cls}">${ico}</div><div class="cloud-info"><div class="cloud-name" title="${esc(o.key)}">${esc(name)}</div><div class="cloud-size">${fmtSize(o.size)} &middot; ${esc(o.key.split('/').slice(0,-1).join('/')||'/')}</div></div><div class="cloud-actions"><button class="btn btn-ghost btn-sm" onclick="dlCloud('${esc(o.key)}')" title="Download">&#8595;</button><button class="btn btn-ghost btn-sm" onclick="rmCloud('${esc(o.key)}')" title="Delete" style="color:var(--err)">&#10005;</button></div></div>`}).join('');
+    $('cloudCount').textContent=d.count+' file'+(d.count!==1?'s':'')+' &middot; '+fmtSize(total);
+  }catch(e){$('cloudGrid').innerHTML='<div class="cloud-empty">Error: '+esc(e.message)+'</div>'}
+}
+
+async function uploadCloud(){
+  const files=$('cloudFile').files;
+  if(!files||files.length===0)return toast('Select files to upload','err');
+  const folder=$('cloudFolder').value;
+  $('cloudUpProg').style.display='block';
+  let done=0;
+  for(const f of files){
+    $('cloudUpText').textContent='Uploading '+f.name+' ('+(done+1)+'/'+files.length+')...';
+    $('cloudProgBar').style.width=((done/files.length)*100)+'%';
+    const fd=new FormData();fd.append('file',new File([f],folder+f.name,{type:f.type}));
+    try{await fetch('/api/cloud/upload',{method:'POST',body:fd})}catch(e){toast('Failed: '+f.name,'err')}
+    done++;
+  }
+  $('cloudProgBar').style.width='100%';
+  $('cloudUpText').textContent='Done! '+done+' file'+(done!==1?'s':'')+' uploaded.';
+  setTimeout(()=>{$('cloudUpProg').style.display='none'},2000);
+  $('cloudFile').value='';
+  toast(done+' file'+(done!==1?'s':'')+' uploaded to '+folder);
+  loadCloud();
+}
+
+async function dlCloud(key){
+  try{
+    const r=await fetch('/api/cloud/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+    if(!r.ok)return toast('Download failed','err');
+    const blob=await r.blob(),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=key.split('/').pop()||'file';a.click();URL.revokeObjectURL(a.href);
+    toast('Downloaded '+key.split('/').pop());
+  }catch(e){toast('Download error: '+e.message,'err')}
+}
+
+async function rmCloud(key){
+  if(!confirm('Delete '+key+' from cloud?'))return;
+  try{
+    const r=await fetch('/api/cloud/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+    if(r.ok){toast('Deleted '+key.split('/').pop());loadCloud()}else toast('Delete failed','err');
+  }catch(e){toast('Delete error: '+e.message,'err')}
+}
 
 // ═══ Init ═══
 function refreshAll(){loadBrand();loadJobs()}
