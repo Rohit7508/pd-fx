@@ -16,6 +16,7 @@ use serde_json::json;
 use tokio::io::{AsyncWriteExt, BufWriter};
 use tower_http::cors::CorsLayer;
 
+use crate::cloud::{R2Client, R2Config};
 use crate::config::AppConfig;
 use crate::db::BrandKit;
 use crate::queue::JobCoordinator;
@@ -35,16 +36,19 @@ pub struct AppState {
     pub coordinator: JobCoordinator,
     pub vault: Arc<EncryptedVault>,
     pub rate_limiter: Arc<RateLimiter>,
+    pub r2: Option<Arc<R2Client>>,
 }
 
 pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
     let limit_bytes = config.max_upload_bytes.max(10 * 1024 * 1024);
     let vault = EncryptedVault::open(&config.workspaces_dir, &config.internal_secret)
         .expect("encrypted vault init");
+    let r2 = R2Config::from_env().map(|c| Arc::new(R2Client::new(c)));
     let state = AppState {
         coordinator,
         vault: Arc::new(vault),
         rate_limiter: Arc::new(RateLimiter::new(config.rate_limit_per_min)),
+        r2,
     };
 
     Router::new()
@@ -75,6 +79,11 @@ pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
         .route("/api/internal/whatsapp-qr/ingest", post(qr_bridge_ingest_handler))
         .route("/api/internal/preview/{job_id}", post(internal_preview_handler))
         .route("/api/internal/delivered/{job_id}", post(internal_delivered_handler))
+        .route("/api/cloud/status", get(cloud_status_handler))
+        .route("/api/cloud/list", get(cloud_list_handler))
+        .route("/api/cloud/upload", post(cloud_upload_handler))
+        .route("/api/cloud/download", post(cloud_download_handler))
+        .route("/api/cloud/delete", post(cloud_delete_handler))
         .route("/webhooks/whatsapp", get(wa_cloud_verify_handler).post(wa_cloud_webhook_handler))
         .layer(DefaultBodyLimit::max(limit_bytes))
         .layer(CorsLayer::permissive())
@@ -1215,4 +1224,94 @@ async fn sfx_upload_handler(
         "category": category,
         "path": dest
     })))
+}
+
+// ── R2 Cloud Storage ──────────────────────────────────────────
+
+async fn cloud_status_handler(
+    State(state): State<AppState>,
+) -> Json<serde_json::Value> {
+    Json(json!({
+        "connected": state.r2.is_some(),
+        "bucket": std::env::var("PD_FX_R2_BUCKET").unwrap_or_else(|_| "pd-fx-media".into()),
+    }))
+}
+
+async fn cloud_list_handler(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let r2 = state.r2.as_ref().ok_or_else(|| {
+        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "R2 not configured" })))
+    })?;
+    let prefix = params.get("prefix").map(|s| s.as_str()).unwrap_or("");
+    let objects = r2.list_objects(prefix).await.map_err(|e| {
+        (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() })))
+    })?;
+    let items: Vec<_> = objects.iter().map(|o| json!({ "key": o.key, "size": o.size })).collect();
+    Ok(Json(json!({ "objects": items, "count": items.len() })))
+}
+
+async fn cloud_upload_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let r2 = state.r2.as_ref().ok_or_else(|| {
+        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "R2 not configured" })))
+    })?;
+
+    let mut uploaded = Vec::new();
+    while let Ok(Some(field)) = multipart.next_field().await {
+        let name = field.file_name().unwrap_or("file").to_string();
+        let key = format!("media/{}", sanitize_filename(&name, "file"));
+        let content_type = field.content_type().unwrap_or("application/octet-stream").to_string();
+        let data = field.bytes().await.map_err(|e| {
+            (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() })))
+        })?;
+        let url = r2.upload_bytes(&key, &data, &content_type).await.map_err(|e| {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() })))
+        })?;
+        uploaded.push(json!({ "key": key, "url": url, "size": data.len() }));
+    }
+    Ok(Json(json!({ "uploaded": uploaded })))
+}
+
+#[derive(Deserialize)]
+struct CloudKeyRequest {
+    key: String,
+}
+
+async fn cloud_download_handler(
+    State(state): State<AppState>,
+    Json(payload): Json<CloudKeyRequest>,
+) -> Result<Response, (StatusCode, Json<serde_json::Value>)> {
+    let r2 = state.r2.as_ref().ok_or_else(|| {
+        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "R2 not configured" })))
+    })?;
+    let data = r2.download(&payload.key).await.map_err(|e| {
+        (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() })))
+    })?;
+    let filename = payload.key.rsplit('/').next().unwrap_or("file");
+    Ok(Response::builder()
+        .header(header::CONTENT_TYPE, "application/octet-stream")
+        .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\""))
+        .body(Body::from(data))
+        .unwrap())
+}
+
+async fn cloud_delete_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<CloudKeyRequest>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    check_api_auth(&state, &headers)?;
+    let r2 = state.r2.as_ref().ok_or_else(|| {
+        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "R2 not configured" })))
+    })?;
+    r2.delete_object(&payload.key).await.map_err(|e| {
+        (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() })))
+    })?;
+    Ok(Json(json!({ "deleted": payload.key })))
 }

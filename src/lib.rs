@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod cloud;
 pub mod config;
 pub mod db;
 pub mod mcp;

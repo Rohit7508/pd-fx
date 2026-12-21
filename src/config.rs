@@ -26,6 +26,10 @@ pub struct AppConfig {
     pub wa_cloud_access_token: Option<String>,
     pub wa_cloud_verify_token: String,
     pub wa_cloud_app_secret: Option<String>,
+    pub r2_account_id: Option<String>,
+    pub r2_access_key_id: Option<String>,
+    pub r2_secret_access_key: Option<String>,
+    pub r2_bucket: String,
 }
 
 impl AppConfig {
@@ -87,6 +91,10 @@ impl AppConfig {
             wa_cloud_access_token: env_opt("PD_FX_WA_CLOUD_ACCESS_TOKEN"),
             wa_cloud_verify_token: env_str("PD_FX_WA_CLOUD_VERIFY_TOKEN", "pd-fx-verify"),
             wa_cloud_app_secret: env_opt("PD_FX_WA_CLOUD_APP_SECRET"),
+            r2_account_id: env_opt("PD_FX_R2_ACCOUNT_ID"),
+            r2_access_key_id: env_opt("PD_FX_R2_ACCESS_KEY_ID"),
+            r2_secret_access_key: env_opt("PD_FX_R2_SECRET_ACCESS_KEY"),
+            r2_bucket: env_str("PD_FX_R2_BUCKET", "pd-fx-media"),
         }
     }
 }
