@@ -10,6 +10,7 @@ use crate::config::AppConfig;
 use crate::db::{Database, JobDetail, JobRecord};
 use crate::media::normalize_asset_file;
 use crate::security::sign_internal_payload;
+use crate::vault::EncryptedVault;
 use crate::workspaces::ensure_job_workspace;
 
 #[derive(Clone)]
@@ -18,6 +19,7 @@ pub struct JobCoordinator {
     pub db: Database,
     pub http: reqwest::Client,
     pub events_tx: broadcast::Sender<String>,
+    pub vault: Option<Arc<EncryptedVault>>,
     render_slots: Arc<Semaphore>,
 }
 
@@ -33,6 +35,7 @@ impl JobCoordinator {
                 .build()
                 .expect("reqwest client"),
             events_tx,
+            vault: None,
             render_slots: Arc::new(Semaphore::new(permits)),
         }
     }
@@ -159,15 +162,24 @@ impl JobCoordinator {
             json!({ "status": "editing", "status_message": format!("Remote command: {command_text}") }),
         );
 
-        let (Some(ls_addr), Some(csrf)) = (
+        let (ls_addr, csrf) = match (
             self.config.antigravity_ls_address.as_ref(),
             self.config.antigravity_csrf_token.as_ref(),
-        ) else {
-            return Ok(json!({
-                "triggered": false,
-                "mode": "queued_for_mcp",
-                "reason": "Saved remote edit instruction on job. Antigravity picks it up on next MCP check."
-            }));
+        ) {
+            (Some(a), Some(c)) => (a.clone(), c.clone()),
+            _ => {
+                if let Some(ref vault) = self.vault
+                    && let Some(vc) = vault.get_antigravity_config()
+                {
+                    (vc.address, vc.csrf_token)
+                } else {
+                    return Ok(json!({
+                        "triggered": false,
+                        "mode": "queued_for_mcp",
+                        "reason": "Saved remote edit instruction on job. Antigravity picks it up on next MCP check."
+                    }));
+                }
+            }
         };
 
         let endpoint = format!("http://{ls_addr}/product.v1.ConversationService/CreateConversation");
@@ -191,7 +203,7 @@ impl JobCoordinator {
             .post(endpoint)
             .header("Content-Type", "application/json")
             .header("Connect-Protocol-Version", "1")
-            .header("x-antigravity-csrf-token", csrf)
+            .header("x-antigravity-csrf-token", &csrf)
             .json(&payload)
             .send()
             .await;
@@ -318,15 +330,24 @@ impl JobCoordinator {
         if !self.config.antigravity_auto_trigger {
             return json!({ "triggered": false, "mode": "manual" });
         }
-        let (Some(ls_addr), Some(csrf)) = (
+        let (ls_addr, csrf) = match (
             self.config.antigravity_ls_address.as_ref(),
             self.config.antigravity_csrf_token.as_ref(),
-        ) else {
-            return json!({
-                "triggered": false,
-                "mode": "queued_for_mcp",
-                "reason": "ANTIGRAVITY_LS_ADDRESS / CSRF_TOKEN not set; polling via `pd-fx mcp` works seamlessly."
-            });
+        ) {
+            (Some(a), Some(c)) => (a.clone(), c.clone()),
+            _ => {
+                if let Some(ref vault) = self.vault
+                    && let Some(vc) = vault.get_antigravity_config()
+                {
+                    (vc.address, vc.csrf_token)
+                } else {
+                    return json!({
+                        "triggered": false,
+                        "mode": "queued_for_mcp",
+                        "reason": "Antigravity not connected. Use the Connect tab in the app to set up."
+                    });
+                }
+            }
         };
 
         let endpoint = format!("http://{ls_addr}/product.v1.ConversationService/CreateConversation");
@@ -355,7 +376,7 @@ impl JobCoordinator {
             .post(endpoint)
             .header("Content-Type", "application/json")
             .header("Connect-Protocol-Version", "1")
-            .header("x-antigravity-csrf-token", csrf)
+            .header("x-antigravity-csrf-token", &csrf)
             .json(&payload)
             .send()
             .await

@@ -44,9 +44,12 @@ pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
     let vault = EncryptedVault::open(&config.workspaces_dir, &config.internal_secret)
         .expect("encrypted vault init");
     let r2 = R2Config::from_env().map(|c| Arc::new(R2Client::new(c)));
+    let vault = Arc::new(vault);
+    let mut coordinator = coordinator;
+    coordinator.vault = Some(Arc::clone(&vault));
     let state = AppState {
         coordinator,
-        vault: Arc::new(vault),
+        vault,
         rate_limiter: Arc::new(RateLimiter::new(config.rate_limit_per_min)),
         r2,
     };
@@ -84,6 +87,11 @@ pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
         .route("/api/cloud/upload", post(cloud_upload_handler))
         .route("/api/cloud/download", post(cloud_download_handler))
         .route("/api/cloud/delete", post(cloud_delete_handler))
+        .route("/api/settings/antigravity", get(antigravity_status_handler))
+        .route("/api/settings/antigravity/test", post(antigravity_test_handler))
+        .route("/api/settings/antigravity/save", post(antigravity_save_handler))
+        .route("/api/templates", get(templates_list_handler))
+        .route("/api/templates/{name}", get(templates_serve_handler))
         .route("/webhooks/whatsapp", get(wa_cloud_verify_handler).post(wa_cloud_webhook_handler))
         .layer(DefaultBodyLimit::max(limit_bytes))
         .layer(CorsLayer::permissive())
@@ -1314,4 +1322,150 @@ async fn cloud_delete_handler(
         (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() })))
     })?;
     Ok(Json(json!({ "deleted": payload.key })))
+}
+
+// ═══ Antigravity Connection Wizard ═══
+
+async fn antigravity_status_handler(
+    State(state): State<AppState>,
+) -> Json<serde_json::Value> {
+    let cfg = &state.coordinator.config;
+    let has_address = cfg.antigravity_ls_address.is_some();
+    let has_token = cfg.antigravity_csrf_token.is_some();
+    let saved = state.vault.get_antigravity_config();
+    let (addr, connected) = if let Some(ref sc) = saved {
+        (sc.address.clone(), true)
+    } else if has_address {
+        (cfg.antigravity_ls_address.clone().unwrap_or_default(), has_token)
+    } else {
+        (String::new(), false)
+    };
+    Json(json!({
+        "connected": connected,
+        "address": addr,
+        "model": cfg.antigravity_model,
+        "auto_trigger": cfg.antigravity_auto_trigger,
+        "source": if saved.is_some() { "vault" } else if has_address { "env" } else { "none" }
+    }))
+}
+
+#[derive(Deserialize)]
+struct AntigravityTestInput {
+    address: String,
+    csrf_token: String,
+    model: Option<String>,
+}
+
+async fn antigravity_test_handler(
+    State(state): State<AppState>,
+    Json(input): Json<AntigravityTestInput>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let addr = input.address.trim().trim_end_matches('/');
+    if addr.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "address is required" }))));
+    }
+    let model = input.model.as_deref().unwrap_or("pro");
+    let test_msg = json!({
+        "userMessage": {"parts":[{"text":"ping"}]},
+        "generationConfig": {"candidateCount": 1, "temperature": 0.1, "maxOutputTokens": 32},
+        "model": format!("models/gemini-2.5-{model}")
+    });
+    let url = format!("{addr}/product.v1.ConversationService/CreateConversation");
+    let resp = state.coordinator.http
+        .post(&url)
+        .header("content-type", "application/json")
+        .header("cookie", format!("__Secure-1PSIDCC={}", input.csrf_token.trim()))
+        .header("x-goog-ext-353267353-jspb", "")
+        .json(&test_msg)
+        .send()
+        .await;
+    match resp {
+        Ok(r) => {
+            let status = r.status().as_u16();
+            if status < 300 {
+                Ok(Json(json!({ "ok": true, "status": status, "message": "Connected to Antigravity!" })))
+            } else {
+                let body = r.text().await.unwrap_or_default();
+                Ok(Json(json!({ "ok": false, "status": status, "message": format!("HTTP {status}"), "detail": body.chars().take(200).collect::<String>() })))
+            }
+        }
+        Err(e) => Ok(Json(json!({ "ok": false, "status": 0, "message": e.to_string() }))),
+    }
+}
+
+#[derive(Deserialize)]
+struct AntigravitySaveInput {
+    address: String,
+    csrf_token: String,
+    model: Option<String>,
+}
+
+async fn antigravity_save_handler(
+    State(state): State<AppState>,
+    Json(input): Json<AntigravitySaveInput>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let addr = input.address.trim().trim_end_matches('/').to_string();
+    if addr.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": "address is required" }))));
+    }
+    let model = input.model.unwrap_or_else(|| "pro".into());
+    state.vault.save_antigravity_config(&addr, &input.csrf_token, &model)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    Ok(Json(json!({ "ok": true, "address": addr, "model": model })))
+}
+
+// ═══ HyperFrames Templates ═══
+
+async fn templates_list_handler(
+    State(state): State<AppState>,
+) -> Json<serde_json::Value> {
+    let tpl_dir = state.coordinator.config.workspaces_dir
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join("templates");
+    let mut templates = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&tpl_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("html") {
+                let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                let preview = std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|c| c.lines().find(|l| l.contains("<title>")).map(|l| {
+                        l.trim()
+                            .replace("<title>", "")
+                            .replace("</title>", "")
+                            .trim()
+                            .to_string()
+                    }));
+                templates.push(json!({
+                    "name": name,
+                    "title": preview.unwrap_or_else(|| name.replace('-', " ")),
+                    "size": size,
+                    "url": format!("/api/templates/{}", name)
+                }));
+            }
+        }
+    }
+    templates.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    Json(json!({ "count": templates.len(), "templates": templates, "dir": tpl_dir.display().to_string() }))
+}
+
+async fn templates_serve_handler(
+    State(state): State<AppState>,
+    AxumPath(name): AxumPath<String>,
+) -> Result<Html<String>, (StatusCode, Json<serde_json::Value>)> {
+    let clean = sanitize_filename(&name, "template");
+    let tpl_dir = state.coordinator.config.workspaces_dir
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join("templates");
+    let path = tpl_dir.join(format!("{clean}.html"));
+    if !path.exists() || !path.starts_with(&tpl_dir) {
+        return Err((StatusCode::NOT_FOUND, Json(json!({ "error": "template not found" }))));
+    }
+    let content = std::fs::read_to_string(&path)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+    Ok(Html(content))
 }

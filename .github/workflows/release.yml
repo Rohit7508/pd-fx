@@ -1,0 +1,146 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: windows-cargo-
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event.inputs.tag }}") { "${{ github.event.inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $dir = "pd-fx-$tag-windows"
+          New-Item -ItemType Directory -Force -Path $dir
+          Copy-Item target/release/pd-fx.exe $dir/
+          Copy-Item -Recurse templates $dir/templates -ErrorAction SilentlyContinue
+          Copy-Item -Recurse whatsapp-qr $dir/whatsapp-qr -ErrorAction SilentlyContinue
+          Copy-Item .env.example $dir/.env.example -ErrorAction SilentlyContinue
+          @"
+          PD-FX - AI Video Editing Agent
+          ==============================
+          1. Double-click pd-fx.exe to start
+          2. Browser opens automatically at http://localhost:3000
+          3. First run: pick Free API or Antigravity mode
+          4. Add API keys in the Vault tab
+          5. Upload media and launch your first edit!
+
+          For Antigravity mode:
+          - Install Antigravity from https://antigravity.dev
+          - Go to Connect tab and paste your address + CSRF token
+          - PD-FX stores credentials encrypted (ChaCha20-Poly1305)
+          "@ | Set-Content "$dir/README.txt"
+          Compress-Archive -Path $dir -DestinationPath "$dir.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd-fx-windows
+          path: pd-fx-*-windows.zip
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: linux-cargo-
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Package
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          DIR="pd-fx-${TAG}-linux"
+          mkdir -p "$DIR"
+          cp target/release/pd-fx "$DIR/"
+          cp -r templates "$DIR/templates" 2>/dev/null || true
+          cp -r whatsapp-qr "$DIR/whatsapp-qr" 2>/dev/null || true
+          cp .env.example "$DIR/.env.example" 2>/dev/null || true
+          tar czf "${DIR}.tar.gz" "$DIR"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd-fx-linux
+          path: pd-fx-*-linux.tar.gz
+
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: PD-FX ${{ github.event.inputs.tag || github.ref_name }}
+          draft: false
+          prerelease: false
+          files: |
+            dist/pd-fx-windows/*.zip
+            dist/pd-fx-linux/*.tar.gz
+          body: |
+            ## PD-FX - AI Video Editing Agent
+
+            **Download for your platform:**
+            - **Windows**: Download the `.zip`, extract, and double-click `pd-fx.exe`
+            - **Linux**: Download the `.tar.gz`, extract, and run `./pd-fx serve`
+
+            Browser opens automatically at `http://localhost:3000`.
+
+            ### What's included
+            - Encrypted API vault (ChaCha20-Poly1305)
+            - Antigravity AI connection wizard
+            - HyperFrames template browser with live preview
+            - 45 video editing templates
+            - FFmpeg GPU-accelerated pipeline
+            - WhatsApp delivery integration
+            - Cloud storage (Cloudflare R2)
