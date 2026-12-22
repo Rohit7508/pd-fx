@@ -71,8 +71,17 @@ async fn main() -> anyhow::Result<()> {
             }
             let app = build_router(config.clone(), coordinator);
             let addr: SocketAddr = format!("{}:{}", config.host, config.port).parse()?;
+            let url = format!("http://localhost:{}", config.port);
             tracing::info!("pd-fx server listening on http://{addr}");
             tracing::info!("Mobile 4K PWA -> {}", config.public_base_url);
+
+            // Auto-open browser on desktop (Windows/macOS/Linux)
+            let open_url = url.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                let _ = open_browser(&open_url);
+            });
+
             let listener = tokio::net::TcpListener::bind(addr).await?;
             axum::serve(
                 listener,
@@ -82,4 +91,20 @@ async fn main() -> anyhow::Result<()> {
             Ok(())
         }
     }
+}
+
+fn open_browser(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd").args(["/C", "start", url]).spawn()?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open").arg(url).spawn()?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open").arg(url).spawn()?;
+    }
+    Ok(())
 }

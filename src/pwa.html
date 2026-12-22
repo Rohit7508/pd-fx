@@ -211,6 +211,42 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
 .info-box strong{color:var(--info)}
 .pair-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
 
+/* ── Connect (Antigravity) ── */
+.connect-lay{padding:20px 24px;max-width:720px;margin:0 auto}
+.connect-hero{text-align:center;margin-bottom:32px}
+.connect-hero h2{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.connect-hero p{color:var(--t2);font-size:14px}
+.ag-status{display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:var(--rl);margin-bottom:20px}
+.ag-status.ok{background:var(--okg);border:1px solid rgba(52,211,153,.2)}
+.ag-status.off{background:var(--s1);border:1px solid var(--b)}
+.ag-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.ag-dot.ok{background:var(--ok);box-shadow:0 0 8px rgba(52,211,153,.4)}
+.ag-dot.off{background:var(--t3)}
+.ag-label{font-size:13px;font-weight:600}
+.ag-sub{font-size:11px;color:var(--t2)}
+.ag-form{display:grid;gap:14px}
+.ag-form .card{display:grid;gap:14px;padding:20px}
+.ag-step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--b)}
+.ag-step:last-child{border-bottom:none}
+.ag-num{width:28px;height:28px;border-radius:50%;background:var(--ag);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
+.ag-step-text{font-size:13px;color:var(--t2);line-height:1.6}
+.ag-step-text strong{color:var(--t1)}
+
+/* ── HyperFrames ── */
+.frames-lay{display:grid;grid-template-columns:320px 1fr;height:100%;overflow:hidden}
+.frames-side{overflow-y:auto;padding:16px;border-right:1px solid var(--b);background:var(--s1)}
+.frames-main{display:flex;flex-direction:column;overflow:hidden}
+.frames-toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--b);background:var(--s1)}
+.frames-preview{flex:1;background:var(--bg);overflow:hidden}
+.frames-preview iframe{width:100%;height:100%;border:none}
+.tpl-card{padding:12px;border:1px solid var(--b);border-radius:var(--r);background:var(--bg);cursor:pointer;transition:all .15s var(--ease);margin-bottom:8px}
+.tpl-card:hover{border-color:var(--b3);background:var(--s2)}
+.tpl-card.sel{border-color:var(--accent);background:var(--ag)}
+.tpl-name{font-size:13px;font-weight:600;margin-bottom:2px}
+.tpl-meta{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.frames-empty{display:grid;place-items:center;height:100%;color:var(--t3);text-align:center;padding:40px}
+@media(max-width:768px){.frames-lay{grid-template-columns:1fr}.frames-side{border-right:none;border-bottom:1px solid var(--b);max-height:200px}}
+
 /* ── Cloud ── */
 .cloud-lay{padding:20px 24px}
 .cloud-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
@@ -307,6 +343,8 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
     <nav class="top-nav">
       <button class="nav-btn on" data-v="studio">Studio</button>
       <button class="nav-btn" data-v="audio">Sound</button>
+      <button class="nav-btn" data-v="connect">Connect</button>
+      <button class="nav-btn" data-v="frames">Frames</button>
       <button class="nav-btn" data-v="vault">Vault</button>
       <button class="nav-btn" data-v="cloud">Cloud</button>
     </nav>
@@ -448,6 +486,71 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
       </div>
     </section>
 
+    <!-- Connect (Antigravity) -->
+    <section id="v-connect" class="view">
+      <div class="connect-lay">
+        <div class="connect-hero">
+          <h2>Connect Antigravity</h2>
+          <p>Link your Antigravity app to unlock Claude-class AI for editing.</p>
+        </div>
+        <div id="agStatus" class="ag-status off">
+          <div id="agDot" class="ag-dot off"></div>
+          <div style="flex:1"><div id="agLabel" class="ag-label">Not Connected</div><div id="agSub" class="ag-sub">Set up below to connect.</div></div>
+          <span id="agPill" class="pill pill-muted">Offline</span>
+        </div>
+        <div class="section">
+          <div class="sh"><span class="sh-title">How It Works</span></div>
+          <div class="card" style="padding:16px">
+            <div class="ag-step"><div class="ag-num">1</div><div class="ag-step-text"><strong>Open Antigravity</strong> on your computer. It runs at a local address like <code style="font-family:var(--mono);color:var(--info)">http://localhost:3001</code>.</div></div>
+            <div class="ag-step"><div class="ag-num">2</div><div class="ag-step-text"><strong>Find your CSRF token</strong> in Antigravity's browser DevTools (Application tab &rarr; Cookies &rarr; <code>__Host-next-auth.csrf-token</code>). Copy the value <em>before</em> the pipe <code>|</code>.</div></div>
+            <div class="ag-step"><div class="ag-num">3</div><div class="ag-step-text"><strong>Paste below</strong> and hit Test. PD-FX stores your config encrypted, never in plain text.</div></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="sh"><span class="sh-title">Connection Details</span></div>
+          <div class="ag-form">
+            <div class="card">
+              <label>Antigravity Address<input id="agAddr" placeholder="http://localhost:3001" value="http://localhost:3001"/></label>
+              <label>CSRF Token<input id="agCsrf" type="password" placeholder="Paste token from cookie..."/></label>
+              <label>Model
+                <select id="agModel">
+                  <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                  <option value="claude-opus-4-20250514">Claude Opus 4</option>
+                  <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
+                  <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+                </select>
+              </label>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="agTest()" id="agTestBtn" style="flex:1">Test Connection</button>
+                <button class="btn btn-ok" onclick="agSave()" id="agSaveBtn" style="flex:1">Save &amp; Encrypt</button>
+              </div>
+              <div id="agResult" style="display:none;padding:10px 14px;border-radius:var(--r);font-size:12px;font-family:var(--mono)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HyperFrames -->
+    <section id="v-frames" class="view">
+      <div class="frames-lay">
+        <div class="frames-side">
+          <div class="sh"><span class="sh-title">Templates</span><button class="btn btn-ghost btn-sm" onclick="loadTemplates()">Refresh</button></div>
+          <div id="tplList"><small style="color:var(--t3)">Loading...</small></div>
+        </div>
+        <div class="frames-main">
+          <div class="frames-toolbar">
+            <span id="frameName" style="font-weight:600;font-size:13px">Select a template</span>
+            <span id="frameSize" style="font:11px var(--mono);color:var(--t3);margin-left:auto"></span>
+            <button class="btn btn-ghost btn-sm" onclick="frameOpen()" id="frameOpenBtn" style="display:none">Open in Tab</button>
+          </div>
+          <div class="frames-preview" id="framePreview">
+            <div class="frames-empty"><div><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><p style="margin-top:12px">Pick a template to preview it live.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Cloud -->
     <section id="v-cloud" class="view">
       <div class="cloud-lay">
@@ -500,11 +603,11 @@ const $=s=>document.getElementById(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 function toast(m,k='ok'){const el=$('toast');el.textContent=m;el.className='toast '+k;el.style.display='block';clearTimeout(toastTm);toastTm=setTimeout(()=>{el.style.display='none'},3500)}
 
 // ═══ Mode ═══
-function pickMode(m){mode=m;localStorage.setItem('pdfx_mode',m);$('modeOv').classList.add('gone');$('modePill').textContent=m==='antigravity'?'Antigravity':'API';$('modePill').className='pill '+(m==='antigravity'?'pill-accent':'pill-info')}
+function pickMode(m){mode=m;localStorage.setItem('pdfx_mode',m);$('modeOv').classList.add('gone');$('modePill').textContent=m==='antigravity'?'Antigravity':'API';$('modePill').className='pill '+(m==='antigravity'?'pill-accent':'pill-info');if(m==='antigravity')setTimeout(()=>go('connect'),300)}
 if(!mode)$('modeOv').classList.remove('gone');else pickMode(mode);
 
 // ═══ Nav ═══
-function go(v){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.view').forEach(el=>el.classList.remove('on'));const btn=document.querySelector('.nav-btn[data-v="'+v+'"]');if(btn)btn.classList.add('on');const view=$('v-'+v);if(view)view.classList.add('on');if(v==='audio')loadSfx();if(v==='vault')loadVault(true);if(v==='cloud')loadCloud()}
+function go(v){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.view').forEach(el=>el.classList.remove('on'));const btn=document.querySelector('.nav-btn[data-v="'+v+'"]');if(btn)btn.classList.add('on');const view=$('v-'+v);if(view)view.classList.add('on');if(v==='audio')loadSfx();if(v==='vault')loadVault(true);if(v==='cloud')loadCloud();if(v==='connect')loadAgStatus();if(v==='frames')loadTemplates()}
 document.querySelectorAll('.nav-btn[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
 // ═══ Chat ═══
@@ -622,6 +725,70 @@ async function rmCloud(key){
     const r=await fetch('/api/cloud/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
     if(r.ok){toast('Deleted '+key.split('/').pop());loadCloud()}else toast('Delete failed','err');
   }catch(e){toast('Delete error: '+e.message,'err')}
+}
+
+// ═══ Antigravity ═══
+async function loadAgStatus(){
+  try{
+    const r=await fetch('/api/settings/antigravity');if(!r.ok)return;
+    const d=await r.json();
+    const on=d.connected;
+    $('agStatus').className='ag-status '+(on?'ok':'off');
+    $('agDot').className='ag-dot '+(on?'ok':'off');
+    $('agLabel').textContent=on?'Connected':'Not Connected';
+    $('agSub').textContent=on?(d.address||'Antigravity linked'):'Set up below to connect.';
+    $('agPill').textContent=on?'Online':'Offline';
+    $('agPill').className='pill '+(on?'pill-ok':'pill-muted');
+    if(d.address)$('agAddr').value=d.address;
+    if(d.model)$('agModel').value=d.model;
+  }catch{}
+}
+async function agTest(){
+  const btn=$('agTestBtn'),res=$('agResult');
+  btn.disabled=true;btn.textContent='Testing...';
+  res.style.display='block';res.textContent='Connecting...';res.style.background='var(--infog)';res.style.color='var(--info)';
+  try{
+    const r=await fetch('/api/settings/antigravity/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:$('agAddr').value.trim(),csrf_token:$('agCsrf').value.trim(),model:$('agModel').value})});
+    const d=await r.json();
+    if(d.success){res.textContent='Connected! Antigravity is reachable.';res.style.background='var(--okg)';res.style.color='var(--ok)';toast('Antigravity connected!')}
+    else{res.textContent='Failed: '+(d.error||'Could not reach Antigravity');res.style.background='var(--errg)';res.style.color='var(--err)';toast('Connection failed','err')}
+  }catch(e){res.textContent='Error: '+e.message;res.style.background='var(--errg)';res.style.color='var(--err)'}
+  finally{btn.disabled=false;btn.textContent='Test Connection'}
+}
+async function agSave(){
+  const addr=$('agAddr').value.trim(),csrf=$('agCsrf').value.trim(),model=$('agModel').value;
+  if(!addr)return toast('Enter Antigravity address','err');
+  const btn=$('agSaveBtn');btn.disabled=true;btn.textContent='Saving...';
+  try{
+    const r=await fetch('/api/settings/antigravity/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr,csrf_token:csrf,model})});
+    const d=await r.json();
+    if(r.ok){toast('Antigravity config saved & encrypted!');$('agCsrf').value='';loadAgStatus()}
+    else toast(d.error||'Save failed','err');
+  }catch(e){toast('Save error: '+e.message,'err')}
+  finally{btn.disabled=false;btn.textContent='Save & Encrypt'}
+}
+
+// ═══ HyperFrames ═══
+let curTpl=null;
+async function loadTemplates(){
+  try{
+    const r=await fetch('/api/templates');if(!r.ok)return;
+    const d=await r.json(),list=d.templates||[];
+    $('tplList').innerHTML=list.length?list.map(t=>{
+      const sel=curTpl===t.name;
+      return`<div class="tpl-card ${sel?'sel':''}" onclick="pickTpl('${esc(t.name)}')"><div class="tpl-name">${esc(t.title||t.name)}</div><div class="tpl-meta">${esc(t.name)} &middot; ${(t.size/1024).toFixed(1)} KB</div></div>`
+    }).join(''):'<small style="color:var(--t3)">No templates found in templates/ folder.</small>';
+  }catch{$('tplList').innerHTML='<small style="color:var(--t3)">Failed to load templates.</small>'}
+}
+function pickTpl(name){
+  curTpl=name;
+  $('frameName').textContent=name;
+  $('frameOpenBtn').style.display='inline-flex';
+  $('framePreview').innerHTML=`<iframe src="/api/templates/${encodeURIComponent(name)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+  loadTemplates();
+}
+function frameOpen(){
+  if(curTpl)window.open('/api/templates/'+encodeURIComponent(curTpl),'_blank');
 }
 
 // ═══ Init ═══

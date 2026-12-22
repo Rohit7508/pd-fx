@@ -39,6 +39,22 @@ struct PlainVaultMap {
     updated_at: HashMap<String, String>,
     #[serde(default)]
     last_status: HashMap<String, (String, String)>,
+    #[serde(default)]
+    antigravity: Option<AntigravityConfigStored>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct AntigravityConfigStored {
+    pub address: String,
+    pub csrf_token: String,
+    pub model: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct AntigravityConfig {
+    pub address: String,
+    pub csrf_token: String,
+    pub model: String,
 }
 
 pub struct ProviderMeta {
@@ -350,6 +366,25 @@ impl EncryptedVault {
             balance_or_quota,
             updated_at,
         }
+    }
+
+    pub fn get_antigravity_config(&self) -> Option<AntigravityConfig> {
+        let guard = self.cache.read().ok()?;
+        guard.antigravity.as_ref().map(|s| AntigravityConfig {
+            address: s.address.clone(),
+            csrf_token: s.csrf_token.clone(),
+            model: s.model.clone(),
+        })
+    }
+
+    pub fn save_antigravity_config(&self, address: &str, csrf_token: &str, model: &str) -> anyhow::Result<()> {
+        let mut guard = self.cache.write().map_err(|_| anyhow::anyhow!("vault lock poisoned"))?;
+        guard.antigravity = Some(AntigravityConfigStored {
+            address: address.to_string(),
+            csrf_token: csrf_token.to_string(),
+            model: model.to_string(),
+        });
+        self.persist_locked(&guard)
     }
 
     fn persist_locked(&self, map: &PlainVaultMap) -> anyhow::Result<()> {

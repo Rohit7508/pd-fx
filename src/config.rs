@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// Runtime configuration loaded from environment variables / `.env`.
 #[derive(Clone, Debug)]
@@ -47,16 +47,9 @@ impl AppConfig {
             .map(PathBuf::from)
             .unwrap_or_else(|| workspaces_dir.join("pd-fx.db"));
 
-        let default_sfx = Path::new(r"C:\Users\rohit\.gemini\antigravity\scratch\phone-doctor-reel\sound sfx");
         let sfx_dir = env_opt("PD_FX_SFX_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                if default_sfx.exists() {
-                    default_sfx.to_path_buf()
-                } else {
-                    PathBuf::from("./sound-sfx")
-                }
-            });
+            .unwrap_or_else(|| PathBuf::from("./sound-sfx"));
 
         let max_upload_mb: usize = env_str("PD_FX_MAX_UPLOAD_MB", "512").parse().unwrap_or(512);
 
