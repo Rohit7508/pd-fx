@@ -88,6 +88,7 @@ pub fn build_router(config: AppConfig, coordinator: JobCoordinator) -> Router {
         .route("/api/cloud/download", post(cloud_download_handler))
         .route("/api/cloud/delete", post(cloud_delete_handler))
         .route("/api/settings/antigravity", get(antigravity_status_handler))
+        .route("/api/settings/antigravity/detect", post(antigravity_detect_handler))
         .route("/api/settings/antigravity/test", post(antigravity_test_handler))
         .route("/api/settings/antigravity/save", post(antigravity_save_handler))
         .route("/api/templates", get(templates_list_handler))
@@ -1347,6 +1348,28 @@ async fn antigravity_status_handler(
         "auto_trigger": cfg.antigravity_auto_trigger,
         "source": if saved.is_some() { "vault" } else if has_address { "env" } else { "none" }
     }))
+}
+
+async fn antigravity_detect_handler(
+    State(state): State<AppState>,
+) -> Json<serde_json::Value> {
+    let ports = [3001, 3000, 3002, 8080, 8888, 1420];
+    let mut found = Vec::new();
+    for port in ports {
+        let addr = format!("http://localhost:{port}");
+        let check = state.coordinator.http
+            .get(&addr)
+            .timeout(std::time::Duration::from_millis(800))
+            .send()
+            .await;
+        if let Ok(resp) = check {
+            let status = resp.status().as_u16();
+            if status < 500 {
+                found.push(json!({ "address": addr, "port": port, "status": status }));
+            }
+        }
+    }
+    Json(json!({ "found": found, "count": found.len() }))
 }
 
 #[derive(Deserialize)]
