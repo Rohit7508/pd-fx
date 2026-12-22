@@ -491,7 +491,7 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
       <div class="connect-lay">
         <div class="connect-hero">
           <h2>Connect Antigravity</h2>
-          <p>3 simple steps. No coding needed.</p>
+          <p>2 simple steps. Copy token, paste here, done.</p>
         </div>
         <div id="agStatus" class="ag-status off">
           <div id="agDot" class="ag-dot off"></div>
@@ -500,41 +500,41 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
         </div>
 
         <div class="section">
-          <div class="sh"><span class="sh-title">Step 1 &mdash; Find Antigravity</span><button class="btn btn-primary btn-sm" onclick="agDetect()" id="agDetectBtn">Auto-Detect</button></div>
+          <div class="sh"><span class="sh-title">Step 1 &mdash; Get Your Token</span></div>
           <div class="card" style="padding:16px">
-            <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Open Antigravity on your computer, then click <strong>Auto-Detect</strong>. We'll scan your localhost to find it.</p>
-            <div id="agDetectResult" style="display:none;margin-bottom:12px"></div>
-            <label>Antigravity Address<input id="agAddr" placeholder="http://localhost:3001" value="http://localhost:3001"/></label>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="sh"><span class="sh-title">Step 2 &mdash; Get Token (One-Click)</span></div>
-          <div class="card" style="padding:16px">
-            <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Open Antigravity in your browser. Press <strong>F12</strong> to open DevTools. Click the <strong>Console</strong> tab. Then paste this one line:</p>
+            <p style="font-size:13px;color:var(--t2);margin-bottom:14px">Open <strong>antigravity.google.com</strong> in your browser (make sure you're logged in). Then:</p>
+            <div class="ag-step"><div class="ag-num">A</div><div class="ag-step-text">Press <strong>F12</strong> on your keyboard (opens DevTools)</div></div>
+            <div class="ag-step"><div class="ag-num">B</div><div class="ag-step-text">Click <strong>Application</strong> tab at the top of DevTools</div></div>
+            <div class="ag-step"><div class="ag-num">C</div><div class="ag-step-text">Click <strong>Cookies</strong> in left sidebar &rarr; click <strong>antigravity.google.com</strong></div></div>
+            <div class="ag-step" style="border-bottom:none"><div class="ag-num">D</div><div class="ag-step-text">Find <code style="font:12px var(--mono);color:var(--ok);background:var(--okg);padding:2px 6px;border-radius:4px">__Secure-1PSIDCC</code> &rarr; double-click its <strong>Value</strong> &rarr; <strong>Ctrl+C</strong> to copy</div></div>
+            <div style="margin:14px 0 6px;padding:10px 14px;background:var(--infog);border-radius:var(--r);font-size:12px;color:var(--info)">
+              <strong>Shortcut:</strong> Or paste this in Console tab (F12 &rarr; Console):
+            </div>
             <div style="position:relative">
-              <pre id="agSnippet" style="background:var(--bg);border:1px solid var(--b);border-radius:var(--r);padding:12px 14px;font:12px/1.6 var(--mono);color:var(--ok);overflow-x:auto;white-space:pre-wrap;word-break:break-all;cursor:pointer" onclick="copySnippet()">copy(document.cookie.match(/__Host-next-auth\.csrf-token=([^|;]+)/)?.[1]||"Token not found — check you are on the Antigravity page")</pre>
+              <pre id="agSnippet" style="background:var(--bg);border:1px solid var(--b);border-radius:var(--r);padding:12px 14px;font:12px/1.6 var(--mono);color:var(--ok);overflow-x:auto;white-space:pre-wrap;word-break:break-all;cursor:pointer" onclick="copySnippet()">copy(document.cookie.match(/__Secure-1PSIDCC=([^;]+)/)?.[1]||"Not found — use Application > Cookies instead")</pre>
               <button class="btn btn-ok btn-sm" onclick="copySnippet()" style="position:absolute;top:8px;right:8px">Copy</button>
             </div>
-            <p style="font-size:12px;color:var(--t3);margin-top:8px">This copies your token to clipboard. Come back here and paste it below.</p>
-            <div style="margin-top:12px">
-              <label>CSRF Token<input id="agCsrf" placeholder="Paste the token you just copied..." style="font-family:var(--mono)"/></label>
+            <div style="margin-top:14px">
+              <label>Paste Token Here<input id="agCsrf" placeholder="Paste your __Secure-1PSIDCC token..." style="font-family:var(--mono)"/></label>
             </div>
           </div>
         </div>
 
         <div class="section">
-          <div class="sh"><span class="sh-title">Step 3 &mdash; Connect</span></div>
+          <div class="sh"><span class="sh-title">Step 2 &mdash; Connect &amp; Save</span></div>
           <div class="card" style="padding:16px">
-            <label style="margin-bottom:12px">AI Model
+            <label>Antigravity Address
+              <input id="agAddr" placeholder="https://antigravity.google.com" value="https://antigravity.google.com"/>
+            </label>
+            <label style="margin-top:10px">AI Model
               <select id="agModel">
-                <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
-                <option value="claude-opus-4-20250514">Claude Opus 4</option>
-                <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
-                <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+                <option value="gemini-helium-high">Gemini Helium High</option>
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
               </select>
             </label>
-            <div style="display:flex;gap:8px">
+            <div style="display:flex;gap:8px;margin-top:14px">
               <button class="btn btn-primary btn-lg" onclick="agTest()" id="agTestBtn" style="flex:1">Test Connection</button>
               <button class="btn btn-ok btn-lg" onclick="agSave()" id="agSaveBtn" style="flex:1">Save &amp; Encrypt</button>
             </div>
@@ -543,11 +543,10 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
         </div>
 
         <div class="section">
-          <div class="sh"><span class="sh-title">Quick Summary</span></div>
-          <div class="card" style="padding:16px">
-            <div class="ag-step"><div class="ag-num">1</div><div class="ag-step-text"><strong>Auto-Detect</strong> finds Antigravity running on your computer</div></div>
-            <div class="ag-step"><div class="ag-num">2</div><div class="ag-step-text"><strong>Copy one line</strong> into Antigravity's console &rarr; token goes to your clipboard</div></div>
-            <div class="ag-step" style="border-bottom:none"><div class="ag-num">3</div><div class="ag-step-text"><strong>Paste &amp; Connect</strong> &mdash; PD-FX encrypts and saves everything locally</div></div>
+          <div class="sh"><span class="sh-title">How It Works</span></div>
+          <div class="card" style="padding:16px;font-size:13px;color:var(--t2);line-height:1.6">
+            <p>PD-FX connects to your <strong>Antigravity</strong> account at antigravity.google.com. The token proves you're logged in. PD-FX encrypts it with <strong>ChaCha20-Poly1305</strong> and stores it locally &mdash; never sent anywhere else.</p>
+            <p style="margin-top:8px">When you launch an edit, PD-FX sends your video prompt to Antigravity's AI, which generates the editing plan. Everything stays between your computer and Google.</p>
           </div>
         </div>
       </div>
@@ -784,7 +783,7 @@ async function agDetect(){
   finally{btn.disabled=false;btn.textContent='Auto-Detect'}
 }
 function copySnippet(){
-  const text=`copy(document.cookie.match(/__Host-next-auth\\.csrf-token=([^|;]+)/)?.[1]||"Token not found")`;
+  const text=`copy(document.cookie.match(/__Secure-1PSIDCC=([^;]+)/)?.[1]||"Not found — use Application > Cookies instead")`;
   navigator.clipboard.writeText(text).then(()=>toast('Copied! Now paste in Antigravity console (F12)')).catch(()=>toast('Select the green text and copy manually'));
 }
 async function agTest(){
