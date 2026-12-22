@@ -491,41 +491,63 @@ label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--t2)}
       <div class="connect-lay">
         <div class="connect-hero">
           <h2>Connect Antigravity</h2>
-          <p>Link your Antigravity app to unlock Claude-class AI for editing.</p>
+          <p>3 simple steps. No coding needed.</p>
         </div>
         <div id="agStatus" class="ag-status off">
           <div id="agDot" class="ag-dot off"></div>
-          <div style="flex:1"><div id="agLabel" class="ag-label">Not Connected</div><div id="agSub" class="ag-sub">Set up below to connect.</div></div>
+          <div style="flex:1"><div id="agLabel" class="ag-label">Not Connected</div><div id="agSub" class="ag-sub">Follow the steps below.</div></div>
           <span id="agPill" class="pill pill-muted">Offline</span>
         </div>
+
         <div class="section">
-          <div class="sh"><span class="sh-title">How It Works</span></div>
+          <div class="sh"><span class="sh-title">Step 1 &mdash; Find Antigravity</span><button class="btn btn-primary btn-sm" onclick="agDetect()" id="agDetectBtn">Auto-Detect</button></div>
           <div class="card" style="padding:16px">
-            <div class="ag-step"><div class="ag-num">1</div><div class="ag-step-text"><strong>Open Antigravity</strong> on your computer. It runs at a local address like <code style="font-family:var(--mono);color:var(--info)">http://localhost:3001</code>.</div></div>
-            <div class="ag-step"><div class="ag-num">2</div><div class="ag-step-text"><strong>Find your CSRF token</strong> in Antigravity's browser DevTools (Application tab &rarr; Cookies &rarr; <code>__Host-next-auth.csrf-token</code>). Copy the value <em>before</em> the pipe <code>|</code>.</div></div>
-            <div class="ag-step"><div class="ag-num">3</div><div class="ag-step-text"><strong>Paste below</strong> and hit Test. PD-FX stores your config encrypted, never in plain text.</div></div>
+            <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Open Antigravity on your computer, then click <strong>Auto-Detect</strong>. We'll scan your localhost to find it.</p>
+            <div id="agDetectResult" style="display:none;margin-bottom:12px"></div>
+            <label>Antigravity Address<input id="agAddr" placeholder="http://localhost:3001" value="http://localhost:3001"/></label>
           </div>
         </div>
+
         <div class="section">
-          <div class="sh"><span class="sh-title">Connection Details</span></div>
-          <div class="ag-form">
-            <div class="card">
-              <label>Antigravity Address<input id="agAddr" placeholder="http://localhost:3001" value="http://localhost:3001"/></label>
-              <label>CSRF Token<input id="agCsrf" type="password" placeholder="Paste token from cookie..."/></label>
-              <label>Model
-                <select id="agModel">
-                  <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
-                  <option value="claude-opus-4-20250514">Claude Opus 4</option>
-                  <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
-                  <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
-                </select>
-              </label>
-              <div style="display:flex;gap:8px">
-                <button class="btn btn-primary" onclick="agTest()" id="agTestBtn" style="flex:1">Test Connection</button>
-                <button class="btn btn-ok" onclick="agSave()" id="agSaveBtn" style="flex:1">Save &amp; Encrypt</button>
-              </div>
-              <div id="agResult" style="display:none;padding:10px 14px;border-radius:var(--r);font-size:12px;font-family:var(--mono)"></div>
+          <div class="sh"><span class="sh-title">Step 2 &mdash; Get Token (One-Click)</span></div>
+          <div class="card" style="padding:16px">
+            <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Open Antigravity in your browser. Press <strong>F12</strong> to open DevTools. Click the <strong>Console</strong> tab. Then paste this one line:</p>
+            <div style="position:relative">
+              <pre id="agSnippet" style="background:var(--bg);border:1px solid var(--b);border-radius:var(--r);padding:12px 14px;font:12px/1.6 var(--mono);color:var(--ok);overflow-x:auto;white-space:pre-wrap;word-break:break-all;cursor:pointer" onclick="copySnippet()">copy(document.cookie.match(/__Host-next-auth\.csrf-token=([^|;]+)/)?.[1]||"Token not found — check you are on the Antigravity page")</pre>
+              <button class="btn btn-ok btn-sm" onclick="copySnippet()" style="position:absolute;top:8px;right:8px">Copy</button>
             </div>
+            <p style="font-size:12px;color:var(--t3);margin-top:8px">This copies your token to clipboard. Come back here and paste it below.</p>
+            <div style="margin-top:12px">
+              <label>CSRF Token<input id="agCsrf" placeholder="Paste the token you just copied..." style="font-family:var(--mono)"/></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sh"><span class="sh-title">Step 3 &mdash; Connect</span></div>
+          <div class="card" style="padding:16px">
+            <label style="margin-bottom:12px">AI Model
+              <select id="agModel">
+                <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                <option value="claude-opus-4-20250514">Claude Opus 4</option>
+                <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
+                <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+              </select>
+            </label>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-lg" onclick="agTest()" id="agTestBtn" style="flex:1">Test Connection</button>
+              <button class="btn btn-ok btn-lg" onclick="agSave()" id="agSaveBtn" style="flex:1">Save &amp; Encrypt</button>
+            </div>
+            <div id="agResult" style="display:none;padding:10px 14px;border-radius:var(--r);font-size:12px;font-family:var(--mono);margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sh"><span class="sh-title">Quick Summary</span></div>
+          <div class="card" style="padding:16px">
+            <div class="ag-step"><div class="ag-num">1</div><div class="ag-step-text"><strong>Auto-Detect</strong> finds Antigravity running on your computer</div></div>
+            <div class="ag-step"><div class="ag-num">2</div><div class="ag-step-text"><strong>Copy one line</strong> into Antigravity's console &rarr; token goes to your clipboard</div></div>
+            <div class="ag-step" style="border-bottom:none"><div class="ag-num">3</div><div class="ag-step-text"><strong>Paste &amp; Connect</strong> &mdash; PD-FX encrypts and saves everything locally</div></div>
           </div>
         </div>
       </div>
@@ -736,12 +758,34 @@ async function loadAgStatus(){
     $('agStatus').className='ag-status '+(on?'ok':'off');
     $('agDot').className='ag-dot '+(on?'ok':'off');
     $('agLabel').textContent=on?'Connected':'Not Connected';
-    $('agSub').textContent=on?(d.address||'Antigravity linked'):'Set up below to connect.';
+    $('agSub').textContent=on?(d.address||'Antigravity linked'):'Follow the steps below.';
     $('agPill').textContent=on?'Online':'Offline';
     $('agPill').className='pill '+(on?'pill-ok':'pill-muted');
     if(d.address)$('agAddr').value=d.address;
     if(d.model)$('agModel').value=d.model;
   }catch{}
+}
+async function agDetect(){
+  const btn=$('agDetectBtn'),box=$('agDetectResult');
+  btn.disabled=true;btn.textContent='Scanning...';box.style.display='block';
+  box.innerHTML='<span style="color:var(--info)">Scanning localhost ports...</span>';
+  try{
+    const r=await fetch('/api/settings/antigravity/detect',{method:'POST'});
+    const d=await r.json();
+    if(d.count>0){
+      box.innerHTML=d.found.map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span class="pill pill-ok">Found</span><code style="font:12px var(--mono);color:var(--ok)">${esc(f.address)}</code><button class="btn btn-ok btn-sm" onclick="document.getElementById('agAddr').value='${esc(f.address)}';toast('Address set!')">Use This</button></div>`).join('');
+      $('agAddr').value=d.found[0].address;
+      toast('Found Antigravity on '+d.found[0].address+'!');
+    }else{
+      box.innerHTML='<span style="color:var(--t3)">No Antigravity found. Make sure it is running, then try again.</span>';
+      toast('Not found — is Antigravity running?','err');
+    }
+  }catch(e){box.innerHTML='<span style="color:var(--err)">Scan failed: '+esc(e.message)+'</span>'}
+  finally{btn.disabled=false;btn.textContent='Auto-Detect'}
+}
+function copySnippet(){
+  const text=`copy(document.cookie.match(/__Host-next-auth\\.csrf-token=([^|;]+)/)?.[1]||"Token not found")`;
+  navigator.clipboard.writeText(text).then(()=>toast('Copied! Now paste in Antigravity console (F12)')).catch(()=>toast('Select the green text and copy manually'));
 }
 async function agTest(){
   const btn=$('agTestBtn'),res=$('agResult');
@@ -750,8 +794,8 @@ async function agTest(){
   try{
     const r=await fetch('/api/settings/antigravity/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:$('agAddr').value.trim(),csrf_token:$('agCsrf').value.trim(),model:$('agModel').value})});
     const d=await r.json();
-    if(d.success){res.textContent='Connected! Antigravity is reachable.';res.style.background='var(--okg)';res.style.color='var(--ok)';toast('Antigravity connected!')}
-    else{res.textContent='Failed: '+(d.error||'Could not reach Antigravity');res.style.background='var(--errg)';res.style.color='var(--err)';toast('Connection failed','err')}
+    if(d.ok){res.textContent='Connected! Antigravity is reachable.';res.style.background='var(--okg)';res.style.color='var(--ok)';toast('Antigravity connected!')}
+    else{res.textContent='Failed: '+(d.message||'Could not reach Antigravity');res.style.background='var(--errg)';res.style.color='var(--err)';toast('Connection failed','err')}
   }catch(e){res.textContent='Error: '+e.message;res.style.background='var(--errg)';res.style.color='var(--err)'}
   finally{btn.disabled=false;btn.textContent='Test Connection'}
 }
